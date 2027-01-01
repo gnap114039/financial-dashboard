@@ -5,337 +5,294 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>退休資產追蹤</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      color-scheme: dark;
+      --hero: #15181d;  --bg: #0c0e11;  --sunk: #07080a;  --raise: #262b33;
+      --line: rgba(255, 255, 255, 0.14);
+      --ink: #f4f6f8;  --ink-2: #bac2cc;  --ink-3: #929ba7;
+      --hill-back: #0f7556;  --hill-back-end: #113d33;  --hill-front: #4648ad;  --hill-front-end: #26275a;
+      --ridge: #5cf0ff;  --chart-top: #34d399;  --chart-paid: #818cf8;  --chart-real: #f59e0b;  --goal: #22c7e6;
+      --up: #5fe3a8;  --warn: #ffd166;  --down: #ff8f9c;
+      --c-principal: #6366f1;  --c-gain: #10b981;  --c-cash: #b57be0;  --c-labor: #cf7f2e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #0f172a;
-      color: #e2e8f0;
+      font: 16px/1.55 "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
       min-height: 100vh;
-      padding: 2rem;
-      max-width: 1200px;
-      margin: 0 auto;
+      overflow-x: clip;
     }
 
-    header { margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-start; }
-    header h1 { font-size: 1.75rem; font-weight: 700; color: #f8fafc; }
-    header p  { color: #94a3b8; margin-top: 0.25rem; font-size: 0.9rem; }
+    button, input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--ridge); outline-offset: 2px; border-radius: 6px; }
 
-    .header-controls { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+    .band { padding: clamp(28px, 4vw, 52px) max(20px, calc((100vw - 1140px) / 2)); }
+    .band-hero { background: var(--hero); padding-top: 24px; }
+
+    .green  { color: var(--up); }
+    .yellow { color: var(--warn); }
+    .red    { color: var(--down); }
+
+    /* ── 頁首 ── */
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px; }
+    header h1 { font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+    header h1 a { display: inline-flex; color: var(--ink-3); }
+    header h1 a:hover { color: var(--ink); }
+    .header-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
+    .status-line { font-size: 0.84rem; color: var(--ink-3); }
+    .status-line.warn { color: var(--warn); }
+    .status-line.err  { color: var(--down); }
 
     .refresh-btn, .currency-select {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      color: #94a3b8;
-      font-size: 0.82rem;
-      font-family: inherit;
-      padding: 0.5rem 1rem;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      font-size: 0.875rem;
+      min-height: 38px;
+      padding: 0 1rem;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-      white-space: nowrap;
     }
-
-    .refresh-btn { display: flex; align-items: center; gap: 0.4rem; }
-    .refresh-btn:hover, .currency-select:hover { background: #273548; color: #e2e8f0; }
+    /* 自己畫箭頭：瀏覽器內建的會貼著右邊框，無法調整間距 */
+    .currency-select {
+      appearance: none; -webkit-appearance: none; padding-right: 38px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23bac2cc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 18px center / 11px;
+    }
+    .currency-select option { background: var(--bg); }
+    .refresh-btn:hover, .currency-select:hover { background-color: rgba(255, 255, 255, 0.08); }
     .refresh-btn.loading { opacity: 0.5; pointer-events: none; }
     .refresh-btn .spin { display: inline-block; }
     .refresh-btn.loading .spin { animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .currency-select { appearance: none; padding-right: 1.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.5rem center; }
+    /* ── 退休路徑 ── */
+    .headline { font-size: clamp(1.9rem, 4.4vw, 3.1rem); font-weight: 600; line-height: 1.2; margin-top: clamp(28px, 4vw, 48px); text-wrap: balance; }
+    .headline-sub { font-size: 1.06rem; color: var(--ink-2); margin-top: 0.6rem; }
+    .headline span, .headline-sub span { display: inline-block; }
+    .headline-sub.green { color: var(--up); }  .headline-sub.yellow { color: var(--warn); }  .headline-sub.red { color: var(--down); }
 
-    .section-title {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #64748b;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin: 2rem 0 1rem;
+    .hill-wrap { position: relative; margin-top: 20px; }
+    #hill { display: block; width: 100%; height: clamp(260px, 32vw, 370px); touch-action: pan-y; }
+    #hill text { font-size: 14px; fill: var(--ink-2); }
+    #hill .strong { fill: var(--ink); font-weight: 600; font-size: 15px; }
+    #hill .axis { font-size: 13px; fill: var(--ink-3); }
+    #hill .halo { paint-order: stroke; stroke: var(--hero); stroke-width: 6px; stroke-linejoin: round; }   /* 擋住從文字後面穿過的線 */
+    #hill .cross { fill: var(--chart-top); font-weight: 600; font-size: 15px; }
+    /* 滑過提示：跟著游標；窄螢幕改放在圖的外側（上方優先），不蓋住圖。觸控按住才顯示，放開就消失 */
+    #hill { cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #hillTip {
+      position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; min-width: 240px; padding: 12px 14px;
+      background: var(--raise); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      font-size: 0.84rem; white-space: nowrap; opacity: 0; transition: opacity 100ms ease;
     }
-
-    /* ── 總覽卡片 ── */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1rem;
+    #hillTip.visible { opacity: 1; }
+    .tip-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 0.92rem; font-weight: 600; }
+    .tip-title span { font-size: 0.84rem; font-weight: 400; color: var(--ink-2); margin-left: auto; }
+    .tip-title em { font-style: normal; font-size: 0.78rem; color: var(--chart-top); border: 1px solid currentColor; border-radius: 99px; padding: 0 8px; }
+    .tip-group { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 3px; }
+    .tip-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 4px; }
+    .tip-row span { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); }
+    .tip-row i { width: 12px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .tip-row i.stroke { height: 0; border-radius: 0; border-top: 3px solid; }
+    .tip-row i.dashed { border-top-style: dashed; }
+    .tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    @media (max-width: 768px) {
+      #hillTip { width: 100%; padding: 9px 14px; }
+      .tip-group { margin-top: 5px; padding-top: 2px; }
+      .tip-row { margin-top: 2px; }
     }
+    .hill-note { font-size: 0.84rem; color: var(--ink-3); margin-top: 6px; }
 
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.25rem 1.5rem; }
-    .card .label { font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.6rem; }
-    .card .value { font-size: 1.6rem; font-weight: 700; color: #f8fafc; line-height: 1.2; }
-    .card .sub   { font-size: 0.78rem; color: #64748b; margin-top: 0.35rem; }
+    .headline-tip { color: var(--ink-2); margin-top: 0.35rem; }
+    .headline-tip b { color: var(--ink); font-weight: 600; }
+    .headline-tip b, .headline-tip span { white-space: nowrap; }
+    .text-btn { background: none; border: 0; color: var(--ridge); font-weight: 600; cursor: pointer; padding: 6px 8px; margin: -6px 0; border-radius: 6px; }
+    .text-btn:hover { background: rgba(255, 255, 255, 0.08); }
 
-    .green  { color: #4ade80; }
-    .yellow { color: #fbbf24; }
-    .red    { color: #f87171; }
-    /* 損益/狀態色需蓋過 .card .value 與 .forecast-row .fr 的白色（後代選擇器優先級較高） */
-    .card .value.green,  .forecast-row .fr.green  { color: #4ade80; }
-    .card .value.yellow, .forecast-row .fr.yellow { color: #fbbf24; }
-    .card .value.red,    .forecast-row .fr.red    { color: #f87171; }
+    .plan-head { display: flex; justify-content: space-between; align-items: center; min-height: 28px; margin: 32px 0 12px; }
+    .plan-head h3 { font-size: 1rem; font-weight: 600; }
+    .knobs { display: grid; gap: 20px 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .knobs-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-    .progress-wrap   { margin-top: 0.75rem; }
-    .progress-track  { background: #0f172a; border-radius: 99px; height: 8px; overflow: hidden; }
-    .progress-fill   { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3b82f6, #8b5cf6); transition: width 0.8s ease; }
-    .progress-labels { display: flex; justify-content: space-between; margin-top: 0.4rem; font-size: 0.72rem; color: #64748b; }
+    /* 兩桶資產：各自的年化與每月投入 */
+    .buckets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .bucket  { background: var(--raise); border-radius: 16px; padding: 20px 24px; }
+    .bucket-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; margin-bottom: 14px; }
+    .bucket-head h4 { font-size: 1.15rem; font-weight: 600; }
+    .bucket-head span { color: var(--ink-2); font-size: 0.9rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; min-height: 36px; align-items: center; }
+    .chip { background: rgba(255, 255, 255, 0.07); border: 0; border-radius: 99px; min-height: 36px; padding: 0 14px; font-size: 0.875rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    .chip:hover { background: rgba(255, 255, 255, 0.15); }
+    .chip span { color: var(--ink-2); font-weight: 400; }
+    .chips-empty { color: var(--ink-3); font-size: 0.875rem; }
 
-    .status-line { font-size: 0.75rem; color: #64748b; min-height: 1rem; }
-    .status-line.ok  { color: #4ade80; }
-    .status-line.err { color: #f87171; }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; font-size: 0.875rem; color: var(--ink-2); }
+    .legend > span { display: inline-flex; align-items: center; gap: 8px; }
+    .legend i { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+    .legend i.dash { width: 20px; height: 0; border-radius: 0; border-top: 3px dashed; }
+    .knob label { font-size: 0.9rem; color: var(--ink-2); }
+    .knob-val { display: flex; align-items: baseline; gap: 0.4rem; color: var(--ink-3); font-size: 0.84rem; }
+    .knob-val input {
+      field-sizing: content; width: auto; min-width: 1ch; max-width: 100%; background: none; border: 0; border-bottom: 1px solid transparent; border-radius: 0;
+      font-size: 1.45rem; font-weight: 600; color: var(--ink); padding: 2px 0; outline: none;
+    }
+    .knob-val input:hover { border-bottom-color: var(--line); }
+    .knob-val input:focus { border-bottom-color: var(--ridge); }
+    .knob .note { font-size: 0.84rem; color: var(--ink-3); }
+    .knob .note span { white-space: nowrap; }
+    @supports not (field-sizing: content) { .knob-val input { width: 7.5em; } }
+    input[type=range] { appearance: none; width: 100%; height: 28px; background: none; cursor: pointer; }
+    input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+    input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+    input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--ridge); }
+    input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--ridge); }
 
-    /* ── Accordion 第一層 ── */
-    .accordion { display: flex; flex-direction: column; gap: 0.5rem; }
+    /* ── 總資產 ── */
+    .total-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 32px; }
+    .total-row h2 { font-size: 1rem; font-weight: 500; color: var(--ink-2); }
+    .total-row .value { font-size: clamp(2rem, 4.4vw, 3rem); font-weight: 600; line-height: 1.15; }
+    .total-row .goal-note { color: var(--ink-2); }
+    .total-row .goal-note b { color: var(--ink); font-weight: 600; }
 
-    .acc-item { background: #1e293b; border: 1px solid #334155; border-radius: 10px; overflow: hidden; }
+    /* 整條 = 退休目標；有色部分 = 目前資產的組成 */
+    .comp-bar { display: flex; gap: 2px; height: 28px; margin-top: 18px; }
+    .comp-seg { min-width: 3px; border-radius: 4px; }
+    .comp-rest { background: rgba(255, 255, 255, 0.09); border-radius: 4px; }
+    .comp-note { font-size: 0.84rem; color: var(--ink-3); margin-top: 8px; min-height: 1.4em; }
+    .dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+    .comp-principal { background: var(--c-principal); }
+    .comp-gain      { background: var(--c-gain); }
+    .comp-cash      { background: var(--c-cash); }
+    .comp-labor     { background: var(--c-labor); }
 
+    /* ── 資產清單（第一層）── */
+    .accordion { margin-top: 20px; border-top: 1px solid var(--line); }
+    .acc-item  { border-bottom: 1px solid var(--line); }
     .acc-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.9rem 1.25rem;
-      cursor: pointer;
-      user-select: none;
-      transition: background 0.15s;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      width: 100%; padding: 20px 4px; background: none; border: 0; text-align: left; cursor: pointer;
     }
-
-    .acc-header:hover { background: #273548; }
-    .acc-header .acc-name-col { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-    .acc-header .acc-name-col .status-line { min-height: 0; }   /* 標題內不保留空行 */
-    .acc-header .acc-name   { font-weight: 600; font-size: 0.95rem; }
-    .acc-header .acc-right  { display: flex; align-items: center; gap: 0.75rem; }
-    .acc-header .acc-amount { font-weight: 700; font-size: 0.95rem; }
-    .acc-header .acc-pct    { font-size: 0.75rem; color: #64748b; }
-
-    .acc-arrow { font-size: 0.65rem; color: #475569; transition: transform 0.2s; }
-    .acc-item.open .acc-arrow { transform: rotate(180deg); }
-
-    .acc-body { display: none; border-top: 1px solid #273548; }
+    .acc-header:hover { background: rgba(255, 255, 255, 0.04); }
+    .acc-name-col { display: flex; flex-direction: column; gap: 4px; }
+    .acc-name { font-weight: 600; font-size: 1.1rem; display: flex; align-items: center; gap: 0.6rem; }
+    .acc-sub  { font-size: 0.9rem; color: var(--ink-2); padding-left: calc(11px + 0.6rem); display: flex; flex-wrap: wrap; gap: 0 20px; }
+    .acc-sub > span { white-space: nowrap; }
+    .acc-sub .dot { width: 9px; height: 9px; margin-right: 0.15rem; }
+    .acc-name-col .status-line { padding-left: calc(11px + 0.6rem); }
+    .acc-name-col .status-line.ok { display: none; }   /* 正常狀態統一顯示在頁首 */
+    .acc-right  { display: flex; align-items: center; gap: 14px; }
+    .acc-amount { font-weight: 600; font-size: 1.2rem; white-space: nowrap; }
+    .acc-pct    { font-size: 0.9rem; color: var(--ink-3); min-width: 3.2em; text-align: right; }
+    .acc-arrow, .bank-arrow, .stock-arrow { font-size: 0.65rem; color: var(--ink-3); transition: transform 0.2s; }
+    .acc-item.open .acc-arrow, .bank-item.open .bank-arrow, .stock-item.open .stock-arrow { transform: rotate(180deg); }
+    .acc-body { display: none; background: var(--sunk); border-radius: 14px; margin-bottom: 20px; overflow: hidden; }
     .acc-item.open .acc-body { display: block; }
 
-    /* ── 第二層：銀行 ── */
-    .bank-item { border-bottom: 1px solid #1a2535; }
-    .bank-item:last-child { border-bottom: none; }
+    /* 收益拆分 */
+    .split { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+    .split dt { font-size: 0.84rem; color: var(--ink-3); }
+    .split dd { font-size: 1.05rem; font-weight: 600; }
 
-    .bank-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.75rem 1.5rem;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    .bank-header:hover { background: #1a2535; }
-    .bank-header .bank-name   { font-size: 0.88rem; color: #cbd5e1; }
-    .bank-header .bank-right  { display: flex; align-items: center; gap: 0.5rem; }
-    .bank-header .bank-amount { font-size: 0.88rem; font-weight: 600; color: #e2e8f0; }
-    .bank-header .bank-arrow  { font-size: 0.6rem; color: #475569; transition: transform 0.2s; }
-    .bank-item.open .bank-arrow { transform: rotate(180deg); }
-
-    .bank-body { display: none; background: #131e2e; border-top: 1px solid #1a2535; }
-    .bank-item.open .bank-body { display: block; }
-
-    /* ── 第三層：幣別 ── */
-    .currency-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.5rem 2rem;
-      font-size: 0.82rem;
-      border-bottom: 1px solid #1a2535;
-    }
-
-    .currency-row:last-child { border-bottom: none; }
-    .currency-row .cur-left { color: #64748b; }
-    .currency-row .cur-tag  { display: inline-block; background: #1e293b; color: #94a3b8; font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 4px; margin-right: 0.4rem; }
-    .currency-row .cur-right { text-align: right; }
-    .currency-row .cur-orig  { color: #94a3b8; font-size: 0.78rem; }
-    .currency-row .cur-twd   { color: #e2e8f0; font-weight: 600; }
-
-    /* ── 第二層：股票 ── */
-    .stock-item { border-bottom: 1px solid #1a2535; }
-    .stock-item:last-child { border-bottom: none; }
-
-    .stock-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.75rem 1.5rem;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    .stock-header:hover { background: #1a2535; }
-
-    .stock-left { display: flex; align-items: center; gap: 0.75rem; }
-    .stock-ticker { font-size: 0.88rem; font-weight: 700; color: #e2e8f0; min-width: 60px; }
-    .stock-shares { font-size: 0.75rem; color: #64748b; }
-
+    /* ── 第二層：銀行、個股 ── */
+    .bank-item, .stock-item { border-bottom: 1px solid var(--line); }
+    .bank-item:last-child, .stock-item:last-child { border-bottom: none; }
+    .bank-header, .stock-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 24px; cursor: pointer; }
+    .bank-header:hover, .stock-header:hover { background: rgba(255, 255, 255, 0.04); }
+    .bank-right { display: flex; align-items: center; gap: 0.6rem; }
+    .bank-amount, .stock-twd { font-weight: 600; white-space: nowrap; }
+    .stock-left { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 0.75rem; }
+    .stock-ticker { font-weight: 600; min-width: 80px; }
+    .stock-shares { font-size: 0.84rem; color: var(--ink-3); }
     .stock-right { display: flex; align-items: center; gap: 1rem; text-align: right; }
-    .stock-twd   { font-size: 0.88rem; font-weight: 600; color: #e2e8f0; }
-    .stock-pnl   { font-size: 0.78rem; min-width: 90px; text-align: right; }
-    .stock-arrow { font-size: 0.6rem; color: #475569; transition: transform 0.2s; }
-    .stock-item.open .stock-arrow { transform: rotate(180deg); }
+    .stock-pnl   { font-size: 0.875rem; min-width: 190px; text-align: right; }
+    .bank-body, .stock-body { display: none; background: rgba(255, 255, 255, 0.03); }
+    .bank-item.open .bank-body, .stock-item.open .stock-body { display: block; }
 
-    .stock-body { display: none; background: #131e2e; border-top: 1px solid #1a2535; }
-    .stock-item.open .stock-body { display: block; }
+    /* ── 第三層：明細列 ── */
+    .currency-row, .stock-detail-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 9px 24px 9px 36px; font-size: 0.9rem; }
+    .currency-row .cur-left, .stock-detail-row .dl { color: var(--ink-3); }
+    .currency-row .cur-tag { font-weight: 600; color: var(--ink-2); margin-right: 0.5rem; }
+    .currency-row .cur-right { text-align: right; }
+    .currency-row .cur-orig  { color: var(--ink-3); font-size: 0.84rem; }
+    .currency-row .cur-twd   { font-weight: 600; }
+    .stock-detail-row .dr { color: var(--ink-2); font-weight: 500; text-align: right; }
+    .stock-detail-row .dr.green  { color: var(--up); }
+    .stock-detail-row .dr.red    { color: var(--down); }
+    .stock-detail-row .dr.yellow { color: var(--warn); }
 
-    .stock-detail-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 0.4rem 2rem;
-      font-size: 0.8rem;
-      border-bottom: 1px solid #1a2535;
-    }
-
-    .stock-detail-row:last-child { border-bottom: none; }
-    .stock-detail-row .dl { color: #64748b; }
-    .stock-detail-row .dr { color: #94a3b8; font-weight: 500; }
-    /* 損益色需蓋過上面的灰（.dr 後代選擇器優先級較高，故在此提升） */
-    .stock-detail-row .dr.green  { color: #4ade80; }
-    .stock-detail-row .dr.red    { color: #f87171; }
-    .stock-detail-row .dr.yellow { color: #fbbf24; }
-
-    /* ── 視圖切換 tabs ── */
-    .view-tabs { display: flex; padding: 0.5rem 1.5rem 0; border-bottom: 1px solid #1a2535; }
-    .view-tab { background: none; border: none; border-bottom: 2px solid transparent; color: #64748b; font-size: 0.78rem; font-weight: 600; font-family: inherit; padding: 0.4rem 0.85rem; cursor: pointer; transition: color 0.15s, border-color 0.15s; margin-bottom: -1px; }
-    .view-tab:hover { color: #94a3b8; }
-    .view-tab:focus { outline: none; }
-    .view-tab:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; border-radius: 4px; }
-    .view-tab.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+    /* ── 視圖切換 ── */
+    .view-tabs { display: flex; gap: 6px; padding: 16px 24px 8px; }
+    .view-tab { background: none; border: 0; border-radius: 99px; color: var(--ink-2); font-size: 0.9rem; min-height: 36px; padding: 0 1rem; cursor: pointer; }
+    .view-tab:hover { background: rgba(255, 255, 255, 0.07); }
+    .view-tab.active { background: var(--raise); color: var(--ink); font-weight: 600; }
 
     /* ── Strip view ── */
-    .strip-container { padding: 1.25rem 1.5rem; }
+    .strip-container { padding: 16px 24px 24px; }
     .strip-bar { display: flex; height: 44px; border-radius: 8px; overflow: hidden; margin-bottom: 1rem; }
     .strip-segment { display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: default; transition: filter 0.15s, opacity 0.15s; }
     .strip-segment.dimmed { opacity: 0.25; }
     .strip-segment.hovered { filter: brightness(1.25); }
-    .strip-legend-item { transition: opacity 0.15s; cursor: default; }
+    .strip-segment span { font-size: 0.8rem; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 0.35rem; }
+    .strip-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+    .strip-legend-item { display: flex; align-items: center; gap: 0.45rem; font-size: 0.875rem; transition: opacity 0.15s; cursor: default; }
     .strip-legend-item.dimmed { opacity: 0.25; }
-    .strip-segment span { font-size: 0.7rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 0.35rem; }
-    .strip-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
-    .strip-legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; }
-    .strip-legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+    .strip-legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
 
     /* ── Bar view ── */
-    .bar-container { padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .bar-container { padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 0.6rem; }
     .bar-row { display: flex; align-items: center; gap: 0.75rem; }
-    .bar-ticker { font-size: 0.78rem; font-weight: 700; color: #e2e8f0; min-width: 52px; text-align: right; }
-    .bar-track { flex: 1; height: 26px; background: #1a2535; border-radius: 4px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 0.5rem; min-width: 4px; }
-    .bar-fill span { font-size: 0.7rem; color: rgba(255,255,255,0.85); white-space: nowrap; }
-    .bar-pnl { font-size: 0.72rem; min-width: 100px; text-align: right; }
+    .bar-ticker { font-size: 0.875rem; font-weight: 600; min-width: 60px; }
+    .bar-track { flex: 1; height: 28px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 0.6rem; min-width: 4px; }
+    .bar-fill span { font-size: 0.8rem; color: #fff; white-space: nowrap; }
+    .bar-pnl { font-size: 0.875rem; min-width: 76px; text-align: right; }
 
     /* ── Donut view ── */
-    .donut-container { padding: 1.25rem 1.5rem; display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; }
+    .donut-container { padding: 16px 24px 24px; display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; }
     .donut-canvas-wrap { width: 200px; height: 200px; flex-shrink: 0; }
     .donut-legend { display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.25rem; }
-    .donut-legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; }
+    .donut-legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
     .donut-legend-dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
-    .donut-legend-name { color: #e2e8f0; font-weight: 600; min-width: 48px; }
-    .donut-legend-pct { color: #64748b; min-width: 40px; }
-    .donut-legend-val { color: #94a3b8; }
+    .donut-legend-name { font-weight: 600; min-width: 60px; }
+    .donut-legend-pct { color: var(--ink-3); min-width: 46px; }
+    .donut-legend-val { color: var(--ink-2); }
 
-    /* ── 退休預測 ── */
-    .forecast-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; }
-
-    .forecast-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.6rem 0;
-      border-bottom: 1px solid #273548;
-    }
-
-    .forecast-row:last-child { border-bottom: none; }
-    .forecast-row .fl { font-size: 0.85rem; color: #94a3b8; }
-    .forecast-row .fr { font-size: 0.95rem; font-weight: 600; color: #f8fafc; }
-
-    .forecast-input {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 6px;
-      color: #f8fafc;
-      font-size: 0.9rem;
-      font-weight: 600;
-      font-family: inherit;
-      text-align: right;
-      width: 120px;
-      padding: 0.3rem 0.6rem;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-
-    .forecast-input:hover { border-color: #475569; }
-    .forecast-input:focus { border-color: #3b82f6; }
-
-    .forecast-row .fr {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      justify-content: flex-end;
-    }
-
-    footer { margin-top: 3rem; color: #334155; font-size: 0.72rem; text-align: center; }
+    footer { color: var(--ink-3); font-size: 0.84rem; margin-top: 40px; }
 
     /* ── 密碼驗證 ── */
-    #authOverlay {
-      position: fixed;
-      inset: 0;
-      background: #0f172a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
+    #authOverlay { position: fixed; inset: 0; background: var(--hero); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+    #authBox { width: 320px; }
+    #authBox h2 { font-size: 1.6rem; font-weight: 600; }
+    #authBox p  { color: var(--ink-2); margin: 0.25rem 0 1.25rem; }
+    #authInput  { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 1rem; letter-spacing: 0.2em; margin-bottom: 0.75rem; }
+    #authSubmit { width: 100%; background: var(--ridge); color: var(--bg); font-weight: 600; border: 0; border-radius: 10px; padding: 0.75rem; cursor: pointer; }
+    #authError  { font-size: 0.875rem; color: var(--down); margin-top: 0.75rem; min-height: 1.4em; }
+
+    @media (max-width: 800px) {
+      .buckets { grid-template-columns: 1fr; }
+      .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-
-    #authBox {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 2.5rem 2rem;
-      width: 320px;
-      text-align: center;
+    @media (max-width: 600px) {
+      .acc-header { align-items: flex-start; }
+      .acc-right { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+      .acc-amount { font-size: 1.05rem; }
+      .bank-header, .stock-header, .split, .view-tabs { padding-left: 16px; padding-right: 16px; }
+      .stock-right { flex-wrap: wrap; justify-content: flex-end; gap: 0 0.6rem; }
+      .stock-pnl { min-width: 0; }
+      .currency-row, .stock-detail-row { padding-left: 16px; padding-right: 16px; }
+      .knobs { gap: 20px 24px; }
+      .knobs-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .knobs-3 .knob:last-child { grid-column: 1 / -1; }
+      .bucket { padding: 16px; }
+      .knob-val input { font-size: 1.2rem; }
     }
-
-    #authBox h2 { font-size: 1.2rem; color: #f8fafc; margin-bottom: 0.5rem; }
-    #authBox p  { font-size: 0.85rem; color: #64748b; margin-bottom: 1.5rem; }
-
-    #authInput {
-      width: 100%;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      color: #f8fafc;
-      font-size: 1rem;
-      padding: 0.65rem 1rem;
-      outline: none;
-      text-align: center;
-      letter-spacing: 0.2em;
-      margin-bottom: 1rem;
-      font-family: inherit;
-      transition: border-color 0.15s;
-    }
-
-    #authInput:focus { border-color: #3b82f6; }
-
-    #authSubmit {
-      width: 100%;
-      background: #3b82f6;
-      border: none;
-      border-radius: 8px;
-      color: #fff;
-      font-size: 0.9rem;
-      font-family: inherit;
-      padding: 0.65rem;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    #authSubmit:hover { background: #2563eb; }
-    #authError { font-size: 0.8rem; color: #f87171; margin-top: 0.75rem; min-height: 1rem; }
-
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -361,91 +318,111 @@
     </div>
   </div>
 
-  <header>
-    <div>
-      <h1>退休資產追蹤 <a href="https://github.com/gnap114039/financial-dashboard" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;vertical-align:middle;margin-left:0.4rem;color:#475569;transition:color 0.15s" onmouseover="this.style.color='#94a3b8'" onmouseout="this.style.color='#475569'"><svg height="20" width="20" viewBox="0 0 16 16" fill="currentColor" aria-label="GitHub"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></h1>
-      <p>最後更新：<span id="updated"></span></p>
-    </div>
-    <div class="header-controls">
-      <select class="currency-select" id="currencySelect" onchange="onCurrencyChange()" disabled>
-        <option value="TWD">TWD</option>
-      </select>
-      <button class="refresh-btn" id="refreshBtn" onclick="loadAll()">
-        <span class="spin">↻</span> 重新整理
-      </button>
-    </div>
-  </header>
+  <section class="band band-hero">
+    <header>
+      <h1>退休資產追蹤 <a aria-label="GitHub 專案頁面" href="https://github.com/gnap114039/financial-dashboard" target="_blank" rel="noopener"><svg height="20" width="20" viewBox="0 0 16 16" fill="currentColor" aria-label="GitHub"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></h1>
+      <div class="header-side">
+        <p class="status-line" id="dataStatus">更新中…</p>
+        <select class="currency-select" id="currencySelect" aria-label="顯示幣別" onchange="onCurrencyChange()" disabled>
+          <option value="TWD">TWD</option>
+        </select>
+        <button class="refresh-btn" id="refreshBtn" onclick="loadAll()"><span class="spin">↻</span> 重新整理</button>
+      </div>
+    </header>
 
-  <!-- 總覽 -->
-  <div class="section-title">總覽</div>
-  <div class="grid">
-    <div class="card">
-      <div class="label">目前總資產</div>
-      <div class="value" id="totalAssets">—</div>
-      <div class="sub" id="totalAssetsSub">TWD</div>
+    <h2 class="headline" id="headline">讀取資料中…</h2>
+    <p class="headline-sub" id="headlineSub">&nbsp;</p>
+    <p class="headline-tip" id="headlineTip"></p>
+
+    <div class="hill-wrap">
+      <svg id="hill" role="img" aria-label="退休資產成長路徑"></svg>
+      <div id="hillTip"></div>
     </div>
-    <div class="card">
-      <div class="label">退休目標進度</div>
-      <div class="value" id="progressPct">—</div>
-      <div class="progress-wrap">
-        <div class="progress-track">
-          <div class="progress-fill" id="progressBar" style="width:0%"></div>
-        </div>
-        <div class="progress-labels">
-          <span>現在</span>
-          <span id="targetLabel">目標</span>
-        </div>
+    <div class="legend">
+      <span><i style="background:var(--c-principal)"></i>自己放進去的（現有資產＋每月投入）</span>
+      <span><i style="background:var(--c-gain)"></i>之後賺到的</span>
+      <span><i class="dash" style="border-color:var(--chart-real)"></i>實際購買力</span>
+      <span><i class="dash" style="border-color:var(--goal)"></i><span>退休目標，照 4% 法則每月可領 <span id="ruleMonthly">—</span></span></span>
+    </div>
+    <p class="hill-note">色塊是帳戶上會看到的金額，橘色虛線是扣掉通膨、換算成今天的購買力。橘線碰到目標才算達標。</p>
+    <p class="hill-note" id="crossNote"></p>
+
+    <div class="plan-head"><h3>我的目標</h3><button type="button" class="text-btn" id="resetPlan" onclick="resetPlan()" hidden>恢復預設</button></div>
+    <div class="knobs knobs-3">
+      <div class="knob">
+        <label for="inputTargetAge">退休年齡</label>
+        <div class="knob-val"><input id="inputTargetAge" inputmode="numeric" autocomplete="off" value="45" oninput="onConfigChange('targetAge')" onchange="syncForecastInputs()"><span>歲</span></div>
+        <input type="range" id="rangeTargetAge" min="34" max="70" step="1" value="45" aria-label="退休年齡" oninput="onRangeChange('targetAge', this.value)">
+      </div>
+      <div class="knob">
+        <label for="inputTargetReal">退休金額</label>
+        <div class="knob-val"><input id="inputTargetReal" inputmode="decimal" autocomplete="off" value="30,000,000" oninput="onConfigChange('targetReal')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+        <input type="range" id="rangeTargetReal" min="10000000" max="100000000" step="1000000" value="30000000" aria-label="退休金額" oninput="onRangeChange('targetReal', this.value)">
+        <p class="note">加上通膨，到 <span id="noteTargetAge">45</span> 歲時約 <span id="inflatedTarget">—</span></p>
+      </div>
+      <div class="knob">
+        <label for="inputInflation">通膨假設</label>
+        <div class="knob-val"><input id="inputInflation" inputmode="decimal" autocomplete="off" value="3.2" oninput="onConfigChange('inflation')" onchange="syncForecastInputs()"><span>%</span></div>
+        <input type="range" id="rangeInflation" min="0" max="8" step="0.1" value="3.2" aria-label="通膨假設" oninput="onRangeChange('inflation', this.value)">
       </div>
     </div>
-    <div class="card">
-      <div class="label">45 歲退休所需金額</div>
-      <div class="value" id="inflatedTarget">—</div>
-      <div class="sub" id="inflatedSub">含通膨 3.2%／年換算</div>
-    </div>
-    <div class="card">
-      <div class="label">預估可退休年齡</div>
-      <div class="value" id="retireAge">—</div>
-      <div class="sub" id="retireAgeSub">依目前資產與每月投入推算</div>
-    </div>
-    <div class="card">
-      <div class="label">實際投入本金</div>
-      <div class="value" id="investedPrincipal">—</div>
-      <div class="sub" id="investedPrincipalSub">TWD</div>
-    </div>
-    <div class="card">
-      <div class="label">總投資收益</div>
-      <div class="value" id="totalReturn">—</div>
-      <div class="sub" id="totalReturnSub">含利息及資本利得</div>
-    </div>
-  </div>
 
-  <!-- 資產配置 -->
-  <div class="section-title">資產配置</div>
+    <div class="plan-head"><h3>我的計畫：股票和債券分開算</h3></div>
+    <div class="buckets">
+      <div class="bucket">
+        <div class="bucket-head"><h4>股票</h4><span id="stockBucketSum">—</span></div>
+        <div class="knobs">
+          <div class="knob">
+            <label for="inputStockReturn">預估年化報酬率</label>
+            <div class="knob-val"><input id="inputStockReturn" inputmode="decimal" autocomplete="off" value="8" oninput="onConfigChange('stockReturn')" onchange="syncForecastInputs()"><span>%</span></div>
+            <input type="range" id="rangeStockReturn" min="0" max="15" step="0.5" value="8" aria-label="預估年化報酬率" oninput="onRangeChange('stockReturn', this.value)">
+          </div>
+          <div class="knob">
+            <label for="inputStockMonthly">每月投入</label>
+            <div class="knob-val"><input id="inputStockMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('stockMonthly')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+            <input type="range" id="rangeStockMonthly" min="0" max="200000" step="5000" value="40000" aria-label="每月投入" oninput="onRangeChange('stockMonthly', this.value)">
+          </div>
+        </div>
+        <div class="chips" id="stockChips"></div>
+      </div>
+      <div class="bucket">
+        <div class="bucket-head"><h4>債券與現金</h4><span id="bondBucketSum">—</span></div>
+        <div class="knobs">
+          <div class="knob">
+            <label for="inputBondReturn">預估年化報酬率</label>
+            <div class="knob-val"><input id="inputBondReturn" inputmode="decimal" autocomplete="off" value="4" oninput="onConfigChange('bondReturn')" onchange="syncForecastInputs()"><span>%</span></div>
+            <input type="range" id="rangeBondReturn" min="0" max="10" step="0.25" value="4" aria-label="預估年化報酬率" oninput="onRangeChange('bondReturn', this.value)">
+          </div>
+          <div class="knob">
+            <label for="inputBondMonthly">每月投入</label>
+            <div class="knob-val"><input id="inputBondMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('bondMonthly')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+            <input type="range" id="rangeBondMonthly" min="0" max="200000" step="5000" value="40000" aria-label="每月投入" oninput="onRangeChange('bondMonthly', this.value)">
+          </div>
+        </div>
+        <div class="chips" id="bondChips"></div>
+      </div>
+    </div>
+    <p class="hill-note">點一下標的，就會換到另一邊，改用那邊的年化計算。</p>
+  </section>
 
-  <!-- Accordion -->
+  <section class="band">
+    <div class="total-row">
+      <div>
+        <h2>目前總資產</h2>
+        <div class="value" id="totalAssets">—</div>
+      </div>
+      <p class="goal-note">已走到退休目標的 <b id="progressPct">—</b>，<span id="goalGap"></span></p>
+    </div>
+    <div class="comp-bar" id="compBar" role="img"></div>
+    <p class="comp-note" id="compNote"></p>
+
   <div class="accordion">
 
-    <div class="acc-item" id="cashAccItem" style="display:none">
-      <div class="acc-header" onclick="toggleAcc(this)">
-        <span class="acc-name-col">
-          <span class="acc-name">銀行現金存款</span>
-          <span class="status-line" id="bankStatus"></span>
-        </span>
-        <span class="acc-right">
-          <span class="acc-amount" id="accCashTotal">—</span>
-          <span class="acc-pct" id="accCashPct"></span>
-          <span class="acc-arrow">▼</span>
-        </span>
-      </div>
-      <div class="acc-body">
-        <div class="bank-list" id="bankList"></div>
-      </div>
-    </div>
-
     <div class="acc-item" id="stockAccItem" style="display:none">
-      <div class="acc-header" onclick="toggleAcc(this)">
+      <button type="button" class="acc-header" aria-expanded="false" onclick="toggleAcc(this)">
         <span class="acc-name-col">
-          <span class="acc-name">股票 / ETF</span>
+          <span class="acc-name"><span class="dot comp-principal"></span>股票 / ETF</span>
+          <span class="acc-sub"><span>投入 <span id="investedPrincipal">—</span></span><span><span class="dot comp-gain"></span> 收益 <span id="totalReturn">—</span><span id="totalReturnSub"></span></span></span>
           <span class="status-line" id="stockStatus"></span>
         </span>
         <span class="acc-right">
@@ -453,8 +430,14 @@
           <span class="acc-pct" id="accStockPct"></span>
           <span class="acc-arrow">▼</span>
         </span>
-      </div>
+      </button>
       <div class="acc-body">
+        <dl class="split">
+          <div><dt>實際投入本金</dt><dd id="actualPrincipalTWD">—</dd></div>
+          <div><dt>計算投入本金</dt><dd id="calcPrincipalTWD">—</dd></div>
+          <div><dt>利息、股息與已清倉價差</dt><dd id="interestIncome">—</dd></div>
+          <div><dt>目前持倉的價差</dt><dd id="capitalGain">—</dd></div>
+        </dl>
         <div class="view-tabs" id="stockViewTabs">
           <button class="view-tab active" data-view="list"  onclick="switchStockView('list')">清單</button>
           <button class="view-tab"        data-view="strip" onclick="switchStockView('strip')">配置</button>
@@ -465,10 +448,27 @@
       </div>
     </div>
 
-    <div class="acc-item" id="laborAccItem" style="display:none">
-      <div class="acc-header" onclick="toggleAcc(this)">
+    <div class="acc-item" id="cashAccItem" style="display:none">
+      <button type="button" class="acc-header" aria-expanded="false" onclick="toggleAcc(this)">
         <span class="acc-name-col">
-          <span class="acc-name">勞工退休金</span>
+          <span class="acc-name"><span class="dot comp-cash"></span>銀行現金</span>
+          <span class="status-line" id="bankStatus"></span>
+        </span>
+        <span class="acc-right">
+          <span class="acc-amount" id="accCashTotal">—</span>
+          <span class="acc-pct" id="accCashPct"></span>
+          <span class="acc-arrow">▼</span>
+        </span>
+      </button>
+      <div class="acc-body">
+        <div class="bank-list" id="bankList"></div>
+      </div>
+    </div>
+
+    <div class="acc-item" id="laborAccItem" style="display:none">
+      <button type="button" class="acc-header" aria-expanded="false" onclick="toggleAcc(this)">
+        <span class="acc-name-col">
+          <span class="acc-name"><span class="dot comp-labor"></span>勞工退休金</span>
           <span class="status-line" id="laborStatus"></span>
         </span>
         <span class="acc-right">
@@ -476,7 +476,7 @@
           <span class="acc-pct" id="accLaborPct"></span>
           <span class="acc-arrow">▼</span>
         </span>
-      </div>
+      </button>
       <div class="acc-body">
         <div id="laborList"></div>
       </div>
@@ -484,43 +484,8 @@
 
   </div>
 
-  <!-- 投資報酬明細 -->
-  <div class="section-title">投資報酬明細</div>
-  <div class="forecast-card">
-    <div class="forecast-row"><span class="fl">實際投入本金（<span class="cur-unit">TWD</span>）</span><span class="fr"><span id="actualPrincipalTWD">—</span></span></div>
-    <div class="forecast-row"><span class="fl">計算投入本金（<span class="cur-unit">TWD</span>）</span><span class="fr"><span id="calcPrincipalTWD">—</span></span></div>
-    <div class="forecast-row"><span class="fl">利息 ／ 股息收益</span><span class="fr"><span id="interestIncome">—</span></span></div>
-    <div class="forecast-row"><span class="fl">資本利得</span><span class="fr"><span id="capitalGain">—</span></span></div>
-    <div class="forecast-row"><span class="fl">總投資收益</span><span class="fr"><span id="totalReturnDetail">—</span></span></div>
-  </div>
-
-  <!-- 退休預測 -->
-  <div class="section-title">退休預測明細</div>
-  <div class="forecast-card">
-    <div class="forecast-row"><span class="fl">目前年齡</span><span class="fr"><span>33 歲</span></span></div>
-    <div class="forecast-row"><span class="fl">目標退休年齡</span><span class="fr"><span>45 歲</span></span></div>
-    <div class="forecast-row"><span class="fl">距離退休</span><span class="fr"><span>12 年</span></span></div>
-    <div class="forecast-row">
-      <span class="fl">退休目標（2026 購買力）</span>
-      <span class="fr"><input class="forecast-input" id="inputTargetReal" value="30000000" oninput="onConfigChange('targetReal')"> <span class="cur-unit">TWD</span></span>
-    </div>
-    <div class="forecast-row"><span class="fl">退休目標（通膨換算後）</span><span class="fr"><span id="forecastInflated">—</span></span></div>
-    <div class="forecast-row">
-      <span class="fl">每月投入</span>
-      <span class="fr"><input class="forecast-input" id="inputMonthlyInvest" value="80000" oninput="onConfigChange('monthlyInvest')"> <span class="cur-unit">TWD</span></span>
-    </div>
-    <div class="forecast-row">
-      <span class="fl">通膨假設</span>
-      <span class="fr"><input class="forecast-input" id="inputInflation" value="3.2" oninput="onConfigChange()"> %／年</span>
-    </div>
-    <div class="forecast-row">
-      <span class="fl">預估年化報酬率</span>
-      <span class="fr"><input class="forecast-input" id="inputAnnualReturn" value="6" oninput="onConfigChange()"> %</span>
-    </div>
-    <div class="forecast-row"><span class="fl">預估可退休年齡</span><span class="fr"><span id="forecastAge">—</span></span></div>
-  </div>
-
-  <footer>退休資產追蹤 · 僅供個人使用</footer>
+    <footer>僅供個人使用</footer>
+  </section>
 
   <script>
     const FINNHUB_KEY = 'd7vgob1r01qldb7fu6pgd7vgob1r01qldb7fu6q0';
@@ -653,7 +618,7 @@
         el.innerHTML = `
           <span class="dl">${row[catKey]}</span>
           <span class="dr" style="text-align:right">
-            <div style="font-size:0.78rem;color:#64748b">${fmtD(principal)} 本金 + <span class="green">+${fmtD(returns)}</span> 收益</div>
+            <div style="font-size:0.78rem;color:var(--ink-3)">${fmtD(principal)} 本金 + <span class="green">+${fmtD(returns)}</span> 收益</div>
             <div>${fmtD(subtotal)}</div>
           </span>`;
         laborList.appendChild(el);
@@ -662,9 +627,9 @@
       if (returnKey) {
         const totEl = document.createElement('div');
         totEl.className = 'stock-detail-row';
-        totEl.style.cssText = 'border-top:1px solid #273548';
+        totEl.style.cssText = 'border-top:1px solid var(--line)';
         const returnPct = totalPrincipal ? (totalReturns / totalPrincipal * 100).toFixed(2) : '0.00';
-        totEl.innerHTML = `<span class="dl" style="color:#64748b">累積收益合計</span><span class="dr green">+${fmtD(totalReturns)} (+${returnPct}%)</span>`;
+        totEl.innerHTML = `<span class="dl" style="color:var(--ink-3)">累積收益合計</span><span class="dr green">+${fmtD(totalReturns)} (+${returnPct}%)</span>`;
 
         laborList.appendChild(totEl);
       }
@@ -673,35 +638,168 @@
       document.getElementById('accLaborTotal').textContent = fmtD(grandTotal);
       document.getElementById('laborAccItem').style.display = '';
       const sourceTag = source === 'cache' ? `本機快取 · ${date}` : `已從 Google Sheets 更新 · ${date}`;
-      setStatus('laborStatus', sourceTag, 'ok');
+      // 網頁模式下用到本機快取＝這次抓取失敗，需提醒；後端模式的 cache 是今日快照，屬正常
+      setStatus('laborStatus', sourceTag, source === 'cache' && !USE_BACKEND ? 'warn' : 'ok');
       renderOverview();
       updateAllocationPct();
     }
 
-    const CONFIG_STATIC = { currentAge: 33, targetAge: 45 };
+    // 只記到年月：repo 與網頁皆公開，且試算只精確到月
+    const BIRTH = { year: 1993, month: 4 };
+    const MAX_TARGET_AGE = 70;
+
+    // 目前年齡（以月計），隨日期自動推進
+    function ageInMonths(now = new Date()) {
+      return (now.getFullYear() - BIRTH.year) * 12 + (now.getMonth() + 1 - BIRTH.month);
+    }
 
     function readInput(id, def) {
-      const v = parseFloat(document.getElementById(id)?.value);
+      const v = parseFloat(document.getElementById(id)?.value.replace(/,/g, ''));   // 輸入框含千分位
       return isNaN(v) ? def : v;
     }
 
     function getConfig() {
       return {
-        currentAge:    CONFIG_STATIC.currentAge,
-        targetAge:     CONFIG_STATIC.targetAge,
+        ageMonths:     ageInMonths(),
+        targetAge,
+        targetMonths:  Math.max(targetAge * 12 - ageInMonths(), 0),   // 距目標退休年齡的月數
         targetReal:    targetRealTWD,      // canonical（TWD）
-        monthlyInvest: monthlyInvestTWD,   // canonical（TWD）
-        inflation:     readInput('inputInflation',     3.2) / 100,
-        annualReturn:  readInput('inputAnnualReturn',  6)   / 100,
+        stockMonthly:  stockMonthlyTWD,    // canonical（TWD）
+        bondMonthly:   bondMonthlyTWD,     // canonical（TWD）
+        inflation:     readInput('inputInflation',   PLAN_DEFAULT.inflation)   / 100,
+        stockReturn:   readInput('inputStockReturn', PLAN_DEFAULT.stockReturn) / 100,
+        bondReturn:    readInput('inputBondReturn',  PLAN_DEFAULT.bondReturn)  / 100,
       };
+    }
+
+    // ── 試算設定：預設值、記憶（只存在這個瀏覽器）、還原 ──
+    const PLAN_KEY     = 'retirePlan';
+    const PLAN_DEFAULT = { targetAge: 45, targetReal: 30000000, inflation: 3.2, stockReturn: 8, bondReturn: 4, stockMonthly: 40000, bondMonthly: 40000 };
+    const RATE_INPUTS  = { inflation: 'inputInflation', stockReturn: 'inputStockReturn', bondReturn: 'inputBondReturn' };
+
+    // ── 資產分桶：每個標的用股票或債券的年化 ──
+    // 這裡只是第一次看到時的預設；使用者點選後記在 bucketChoice，以使用者的選擇為準。
+    // @ 開頭是非個股的資產（券商現金、銀行現金、勞退）
+    const DEFAULT_BOND = new Set(['IB01.L', 'SGOV', '@cash', '@bank', '@labor']);
+    let bucketChoice   = {};
+    const defaultBucket = key => DEFAULT_BOND.has(key) ? 'bond' : 'stock';
+    const bucketOf      = key => bucketChoice[key] || defaultBucket(key);
+
+    // 目前所有資產（TWD），加總 = 目前總資產
+    function assetItems() {
+      const held = stockTWD && stockViewData ? stockViewData : { openStocks: [], cash: null };
+      return [
+        ...held.openStocks.map(s => ({ key: s.ticker, label: s.ticker, twd: s.twdValue })),
+        { key: '@cash',  label: '券商現金',   twd: held.cash ? held.cash.twdValue : 0 },
+        { key: '@bank',  label: '銀行現金',   twd: bankCashTWD },
+        { key: '@labor', label: '勞工退休金', twd: laborTWD },
+      ].filter(a => a.twd);
+    }
+
+    function moveAsset(key) {
+      const next = bucketOf(key) === 'stock' ? 'bond' : 'stock';
+      if (next === defaultBucket(key)) delete bucketChoice[key];
+      else bucketChoice[key] = next;
+      savePlan();
+      renderOverview();
+      document.querySelector(`.chip[data-key="${CSS.escape(key)}"]`)?.focus();
+    }
+
+    const minTargetAge   = () => Math.floor(ageInMonths() / 12) + 1;   // 最早明年
+    const validTargetAge = v => Number.isFinite(v) && v >= minTargetAge() && v <= MAX_TARGET_AGE;
+
+    function currentPlan() {
+      return {
+        targetAge, targetReal: targetRealTWD, stockMonthly: stockMonthlyTWD, bondMonthly: bondMonthlyTWD,
+        ...Object.fromEntries(Object.entries(RATE_INPUTS).map(([k, id]) => [k, readInput(id, PLAN_DEFAULT[k])])),
+        buckets: bucketChoice,
+      };
+    }
+
+    function applyPlan(plan) {
+      const pick = (key, ok = Number.isFinite) => ok(plan?.[key]) ? plan[key] : PLAN_DEFAULT[key];
+      const notNegative = v => Number.isFinite(v) && v >= 0;
+      targetAge       = Math.max(pick('targetAge', validTargetAge), minTargetAge());
+      targetRealTWD   = pick('targetReal', v => Number.isFinite(v) && v > 0);
+      stockMonthlyTWD = pick('stockMonthly', notNegative);
+      bondMonthlyTWD  = pick('bondMonthly',  notNegative);
+      Object.entries(RATE_INPUTS).forEach(([k, id]) => { document.getElementById(id).value = pick(k); });
+      bucketChoice    = Object.fromEntries(Object.entries(plan?.buckets || {}).filter(([, v]) => v === 'stock' || v === 'bond'));
+      syncForecastInputs();
+      showResetPlan();
+    }
+
+    function showResetPlan() {
+      const plan = currentPlan();
+      document.getElementById('resetPlan').hidden = !Object.keys(bucketChoice).length
+        && Object.keys(PLAN_DEFAULT).every(k => plan[k] === PLAN_DEFAULT[k]);
+    }
+
+    function savePlan() {
+      try { localStorage.setItem(PLAN_KEY, JSON.stringify(currentPlan())); } catch { /* 無痕模式等情況：不記憶即可 */ }
+      showResetPlan();
+    }
+
+    function loadPlan() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(PLAN_KEY)); } catch { /* 內容損壞：用預設值 */ }
+      applyPlan(saved);
+    }
+
+    function resetPlan() {
+      try { localStorage.removeItem(PLAN_KEY); } catch { /* 同上 */ }
+      applyPlan(null);
+      renderOverview();
+    }
+
+    // 套用「想在目標年齡退休」所需的每月投入
+    function applyNeededInvest(need) {
+      stockMonthlyTWD = need.stock;
+      bondMonthlyTWD  = need.bond;
+      syncForecastInputs();
+      savePlan();
+      renderOverview();
     }
 
     // field 指定被編輯的欄位，只把那一欄從顯示幣別換回 TWD 存回 canonical（避免跨欄捨入漂移）。
     // 不改寫輸入框（避免游標跳動）；通膨/報酬率無 field，直接重算。
     function onConfigChange(field) {
       if (field === 'targetReal')    targetRealTWD    = fromDisplayNum(readInput('inputTargetReal',    toDisplayNum(targetRealTWD)));
-      if (field === 'monthlyInvest') monthlyInvestTWD = fromDisplayNum(readInput('inputMonthlyInvest', toDisplayNum(monthlyInvestTWD)));
+      if (field === 'stockMonthly')  stockMonthlyTWD  = fromDisplayNum(readInput('inputStockMonthly', toDisplayNum(stockMonthlyTWD)));
+      if (field === 'bondMonthly')   bondMonthlyTWD   = fromDisplayNum(readInput('inputBondMonthly',  toDisplayNum(bondMonthlyTWD)));
+      if (field === 'targetAge') {
+        const v = Math.round(readInput('inputTargetAge', NaN));
+        if (validTargetAge(v)) targetAge = v;   // 打到一半或超出範圍時先不套用，離開欄位會還原
+      }
+      syncRanges();
+      savePlan();
       renderOverview();
+    }
+
+    // 拉滑桿：金額滑桿的刻度固定為 TWD（canonical），比率直接寫回輸入框
+    function onRangeChange(field, raw) {
+      const v = parseFloat(raw);
+      if (field === 'targetReal')    targetRealTWD    = v;
+      if (field === 'stockMonthly')  stockMonthlyTWD  = v;
+      if (field === 'bondMonthly')   bondMonthlyTWD   = v;
+      if (field === 'targetAge')     targetAge        = v;
+      if (RATE_INPUTS[field])        document.getElementById(RATE_INPUTS[field]).value = v;
+      syncForecastInputs();
+      savePlan();
+      renderOverview();
+    }
+
+    // 輸入框 → 滑桿位置（超出滑桿範圍時停在端點，不影響實際數值）
+    function syncRanges() {
+      const C = getConfig();
+      document.getElementById('rangeTargetAge').min       = minTargetAge();
+      document.getElementById('rangeTargetAge').value     = C.targetAge;
+      document.getElementById('rangeTargetReal').value    = C.targetReal;
+      document.getElementById('rangeStockMonthly').value  = C.stockMonthly;
+      document.getElementById('rangeBondMonthly').value   = C.bondMonthly;
+      document.getElementById('rangeInflation').value     = C.inflation * 100;
+      document.getElementById('rangeStockReturn').value   = C.stockReturn * 100;
+      document.getElementById('rangeBondReturn').value    = C.bondReturn * 100;
     }
 
     const CURRENCY_NAMES = { NTD: '新台幣', USD: '美元', EUR: '歐元', JPY: '日圓', MYR: '馬來西亞令吉', CNY: '人民幣' };
@@ -717,8 +815,11 @@
     let availableCurrencies = ['TWD'];
 
     // 預測參數以原幣別為準（輸入框只負責顯示/編輯，切幣別時換算改寫）
+    let targetAge          = 45;        // 想在幾歲退休
     let targetRealTWD      = 30000000;  // 退休目標（2026 購買力，TWD）
-    let monthlyInvestTWD   = 80000;     // 每月投入（TWD）
+    let stockMonthlyTWD    = 40000;     // 每月投入股票（TWD）
+    let bondMonthlyTWD     = 40000;     // 每月投入債券（TWD）
+    let loading            = true;      // 載入中不重算總覽，避免用不完整的總額顯示退休年齡
     let principalUSD       = 0;         // 實際投入本金（USD，來自 Sheets PRINCIPAL 列）
 
     const CURRENCY_SYMBOLS  = { TWD: 'NT$', USD: 'US$', EUR: '€', JPY: '¥', MYR: 'RM', CNY: 'CN¥' };
@@ -761,10 +862,13 @@
     function syncForecastInputs() {
       healDisplayCurrency();   // 確保不會用無匯率的幣別寫輸入框/標籤
       const dec = CURRENCY_DECIMALS[displayCurrency] ?? 2;
-      const setVal = (id, twd) => { const el = document.getElementById(id); if (el) el.value = toDisplayNum(twd).toFixed(dec); };
+      const setVal = (id, twd) => { const el = document.getElementById(id); if (el) el.value = toDisplayNum(twd).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); };
       setVal('inputTargetReal',    targetRealTWD);
-      setVal('inputMonthlyInvest', monthlyInvestTWD);
+      setVal('inputStockMonthly',  stockMonthlyTWD);
+      setVal('inputBondMonthly',   bondMonthlyTWD);
+      document.getElementById('inputTargetAge').value = targetAge;
       document.querySelectorAll('.cur-unit').forEach(el => el.textContent = displayCurrency);
+      syncRanges();
     }
 
     function populateCurrencyDropdown() {
@@ -792,90 +896,372 @@
     }
 
     // ── 格式化 ──
+    // 圖上標籤用的概數（精確金額一律用 fmtD）
+    function fmtShort(twd) {
+      const val = toDisplay(twd);
+      if (Number.isNaN(val)) return fmtD(twd);
+      if (displayCurrency === 'TWD') {
+        if (Math.abs(val) >= 1e8) return `${(val / 1e8).toFixed(2)} 億`;
+        return `${(val / 1e4).toLocaleString('en-US', { maximumFractionDigits: Math.abs(val) < 1e6 ? 1 : 0 })} 萬`;
+      }
+      return (CURRENCY_SYMBOLS[displayCurrency] || displayCurrency) + ' ' + val.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+    }
+    // 月數 → 「1 年 4 個月」；age=true 時為「47 歲 1 個月」
+    function fmtMonths(months, age = false) {
+      const y = Math.floor(months / 12), m = months % 12;
+      return [y || age ? `${y} ${age ? '歲' : '年'}` : '', m ? `${m} 個月` : ''].filter(Boolean).join(' ');
+    }
+
     const fmt       = n => 'NT$ ' + Math.round(n).toLocaleString('zh-TW');
     const fmtUSD    = n => '$ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtShares = n => n.toLocaleString('en-US');
 
-    document.getElementById('updated').textContent =
-      new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
-
-    renderOverview();
+    loadPlan();
 
     // ── Accordion toggle ──
-    function toggleAcc(header)   { header.closest('.acc-item').classList.toggle('open'); }
+    function toggleAcc(header)   { header.setAttribute('aria-expanded', header.closest('.acc-item').classList.toggle('open')); }
     function toggleBank(header)  { header.closest('.bank-item').classList.toggle('open'); }
     function toggleStock(header) { header.closest('.stock-item').classList.toggle('open'); }
 
-    // 解出實質餘額成長到 target 所需月數（年金閉式解）。回傳 0..∞（Infinity = 無法達標）。
-    // FV(m) = current·(1+i)^m + pmt·((1+i)^m − 1)/i，求最小 m 使 FV(m) ≥ target。
-    function monthsToTarget(current, target, i, pmt) {
-      if (current >= target) return 0;
-      if (Math.abs(i) < 1e-9) return pmt > 0 ? Math.ceil((target - current) / pmt) : Infinity;
-      const P = pmt / i;                       // i<0 時 P<0；餘額漸近上限為 pmt/|i|
-      const g = (target + P) / (current + P);  // g=(1+i)^m；g≤0 代表目標超過漸近上限，無法達標
-      if (g <= 0) return Infinity;
-      const m = Math.log(g) / Math.log(1 + i);
-      return (Number.isFinite(m) && m > 0) ? Math.ceil(m) : Infinity;
+    // ── 退休試算（股票、債券兩桶各自成長）──
+    // 一律以實質（今日購買力）計算：月實質報酬 i = ((1+年化)/(1+通膨))^(1/12) − 1
+    // 每桶 m 個月後 = 現值·(1+i)^m + 每月投入·((1+i)^m − 1)/i；總資產 = 兩桶相加。
+    // 不再平衡：各桶依自己的報酬長大，占比會隨時間改變，所以不能把兩個年化直接平均。
+    const MAX_MONTHS = 600;   // 50 年內達不到視為無法達標
+
+    function buildProjection(stock, bond, C) {
+      const monthly = r => Math.pow((1 + r) / (1 + C.inflation), 1 / 12) - 1;
+      const iS = monthly(C.stockReturn), iB = monthly(C.bondReturn);
+      const growth  = (i, m) => Math.pow(1 + i, m);
+      const annuity = (i, m) => Math.abs(i) < 1e-9 ? m : (growth(i, m) - 1) / i;   // 每月投 1 元，m 個月後的價值
+      const stockAt = m => stock * growth(iS, m) + C.stockMonthly * annuity(iS, m);
+      const bondAt  = m => bond  * growth(iB, m) + C.bondMonthly  * annuity(iB, m);
+      const realAt  = m => stockAt(m) + bondAt(m);
+
+      // 帳面（名目）＝ 實質 × 累積通膨。每月投入維持今日購買力，故名目投入逐月隨通膨增加
+      const inflate = m => Math.pow(1 + C.inflation, m / 12);
+      const q       = inflate(1);
+      const paidAt  = m => stock + bond + (C.stockMonthly + C.bondMonthly) * (Math.abs(q - 1) < 1e-9 ? m : q * (Math.pow(q, m) - 1) / (q - 1));
+
+      // 最早達標的月數；50 年內未達標回 Infinity
+      const monthsTo = target => {
+        for (let m = 0; m <= MAX_MONTHS; m++) if (realAt(m) >= target - 1e-6) return m;
+        return Infinity;
+      };
+
+      // 反推：m 個月內達標每月需投入多少，維持目前股債投入比例（都沒投入時各半）。
+      // 各自進位到百元，顯示的金額就是套用的金額。
+      const needed = (target, m) => {
+        if (m <= 0) return null;
+        const sum = C.stockMonthly + C.bondMonthly;
+        const w   = sum > 0 ? C.stockMonthly / sum : 0.5;
+        const gap = target - stock * growth(iS, m) - bond * growth(iB, m);
+        const pmt = Math.max(gap / (w * annuity(iS, m) + (1 - w) * annuity(iB, m)), 0);
+        const up  = v => Math.ceil(v / 100 - 1e-9) * 100;
+        return { stock: up(pmt * w), bond: up(pmt * (1 - w)) };
+      };
+      const nominalAt = m => realAt(m) * inflate(m);
+
+      // 黃金交叉（定義同 compound interest calculator）：最近 12 個月賺到的 ≥ 同期投入的，都用帳面金額。
+      // 沒有每月投入就沒有交叉；50 年內沒發生回 Infinity
+      const crossed = m => {
+        if (m < 12) return false;
+        const put = paidAt(m) - paidAt(m - 12);
+        return put > 0 && nominalAt(m) - nominalAt(m - 12) - put >= put;
+      };
+      const crossAt = () => {
+        for (let m = 12; m <= MAX_MONTHS; m++) if (crossed(m)) return m;
+        return Infinity;
+      };
+      return { stockAt, bondAt, realAt, paidAt, inflate, nominalAt, monthsTo, needed, crossed, crossAt };
     }
+
+    // 4% 法則：每年提領資產的 4%，換算成每月可領
+    const ruleIncome = twd => twd * 0.04 / 12;
 
     // ── 總覽 ──
     function renderOverview() {
+      if (loading) return;
       healDisplayCurrency();   // 後備：避免整頁卡在「匯率不可用」
-      const C              = getConfig();
-      const years          = C.targetAge - C.currentAge;
-      const total          = bankCashTWD + stockTWD + laborTWD;
+      const C     = getConfig();
+      const total = bankCashTWD + stockTWD + laborTWD;
       // 退休當年的名目目標（僅供顯示），與進度/年齡試算的實質計算分開
-      const inflatedTarget = C.targetReal * Math.pow(1 + C.inflation, years);
-      const realReturn     = (1 + C.annualReturn) / (1 + C.inflation) - 1;
-      const monthlyRealReturn = Math.pow(1 + realReturn, 1 / 12) - 1;
+      const inflatedTarget = C.targetReal * Math.pow(1 + C.inflation, C.targetMonths / 12);
+      const items = assetItems();
+      const sumOf = bucket => items.filter(a => bucketOf(a.key) === bucket).reduce((t, a) => t + a.twd, 0);
+      const P     = buildProjection(sumOf('stock'), sumOf('bond'), C);
 
       // 進度與退休年齡皆以「實質（今日購買力）」為準，量同一個目標 targetReal（消除進度條與退休年齡的 frame 矛盾）
       const progress  = C.targetReal > 0 ? Math.min(total / C.targetReal * 100, 100) : 0;
-      const estMonths = monthsToTarget(total, C.targetReal, monthlyRealReturn, C.monthlyInvest);
+      const estMonths = P.monthsTo(C.targetReal);
+      const reachable = Number.isFinite(estMonths);
 
-      document.getElementById('totalAssets').textContent     = total ? fmtD(total) : '—';
-      document.getElementById('totalAssetsSub').textContent  = displayCurrency;
-      document.getElementById('progressPct').textContent     = total ? progress.toFixed(1) + '%' : '—';
-      document.getElementById('progressBar').style.width     = progress + '%';
-      document.getElementById('targetLabel').textContent     = '目標 ' + fmtD(C.targetReal) + '（今日購買力）';
-      document.getElementById('inflatedTarget').textContent  = fmtD(inflatedTarget);
-      document.getElementById('inflatedSub').textContent     = `以 ${(C.inflation * 100).toFixed(1)}% 通膨換算 ${years} 年`;
-      document.getElementById('forecastInflated').textContent = fmtD(inflatedTarget);
+      document.getElementById('totalAssets').textContent    = total ? fmtD(total) : '—';
+      document.getElementById('progressPct').textContent    = total ? progress.toFixed(1) + '%' : '—';
+      document.getElementById('goalGap').textContent        = !total ? '' : total < C.targetReal ? `還差 ${fmtD(C.targetReal - total)}` : '已經達標';
+      document.getElementById('inflatedTarget').textContent = fmtD(inflatedTarget);
+      document.getElementById('noteTargetAge').textContent  = C.targetAge;
+      document.getElementById('ruleMonthly').textContent    = fmtD(ruleIncome(C.targetReal));
 
-      if (Number.isFinite(estMonths) && estMonths <= 600) {
-        const estYears    = Math.floor(estMonths / 12);
-        const estRemMonth = estMonths % 12;
-        const estAge      = C.currentAge + estYears;
-        const monthLabel  = estRemMonth > 0 ? ` ${estRemMonth} 個月` : '';
-        // 綠：準時/提早(≤目標)；黃：晚 ≤5 年；紅：晚 >5 年(仍可達但警示)
-        const targetMonths = (C.targetAge - C.currentAge) * 12;
-        const cls         = estMonths <= targetMonths ? 'green'
-                          : estMonths <= targetMonths + 60 ? 'yellow'
-                          : 'red';
-        const label       = cls === 'green' ? `${estAge} 歲${monthLabel} ✓` : `${estAge} 歲${monthLabel}`;
-        const diffMonths  = (C.targetAge - C.currentAge) * 12 - estMonths;
-        const diffY       = Math.abs(Math.floor(diffMonths / 12));
-        const diffM       = Math.abs(diffMonths % 12);
-        const diffLabel   = diffY > 0 ? `${diffY} 年 ${diffM} 個月` : `${diffM} 個月`;
+      // 有來源抓取失敗時總額不完整，不用它推估退休年齡
+      const failed = Object.keys(FEED_NAMES).filter(id => feedStatus[id]?.type === 'err').map(id => FEED_NAMES[id]);
+      renderHeadline(total, C, estMonths, reachable, failed);
+      renderNeeded(failed.length ? 0 : total, C, P, estMonths);
+      renderHill(failed.length ? 0 : total, C, P, estMonths, reachable);
+      renderBuckets(items, total);
+      renderComposition(total, C.targetReal);
+    }
 
-        document.getElementById('retireAge').textContent    = label;
-        document.getElementById('retireAge').className      = 'value ' + cls;
-        document.getElementById('forecastAge').textContent  = label;
-        document.getElementById('forecastAge').className    = 'fr ' + cls;
-        document.getElementById('retireAgeSub').textContent =
-          diffMonths > 0 ? `比目標提早 ${diffLabel}` :
-          diffMonths < 0 ? `比目標晚 ${diffLabel}` : '剛好達到目標';
-      } else {
-        document.getElementById('retireAge').textContent    = '50 年內無法達標';
-        document.getElementById('retireAge').className      = 'value red';
-        document.getElementById('retireAgeSub').textContent = '以目前參數難以達成目標';
-        document.getElementById('forecastAge').textContent  = '50 年內無法達標';
-        document.getElementById('forecastAge').className    = 'fr red';
+    // 結論句：幾歲能退休、比目標早或晚多少
+    function renderHeadline(total, C, estMonths, reachable, failed) {
+      const set = (title, sub, cls = '') => {
+        // 窄螢幕優先在逗號後換行，不把「48 歲」拆成兩行
+        const phrases = str => str.split(/(?<=，)/).map(part => `<span>${part}</span>`).join('');
+        document.getElementById('headline').innerHTML    = phrases(title);
+        document.getElementById('headlineSub').innerHTML = phrases(sub);
+        document.getElementById('headlineSub').className   = 'headline-sub ' + cls;
+      };
+      if (!total)          { set('目前讀不到資產資料', '請按右上角重新整理再試一次。'); return; }
+      if (failed.length)   { set(`${failed.join('、')}資料沒抓到，先不估退休年齡`, '下面的總額不完整，請按右上角重新整理再試一次。', 'red'); return; }
+      if (!reachable)      { set('照現在的步調，50 年內還到不了目標', '試著調高每月投入，或調整退休目標。', 'red'); return; }
+      if (estMonths === 0) { set('你的資產已經達到退休目標', `目標 ${fmtD(C.targetReal)}，現在就可以退休。`, 'green'); return; }
+
+      const now  = new Date();
+      const when = new Date(now.getFullYear(), now.getMonth() + estMonths, 1);
+      const diff = estMonths - C.targetMonths;   // 正 = 比目標晚
+      // 綠：準時/提早(≤目標)；黃：晚 ≤5 年；紅：晚 >5 年(仍可達但警示)
+      const cls  = diff <= 0 ? 'green' : diff <= 60 ? 'yellow' : 'red';
+      const vs   = diff === 0 ? `剛好趕上 ${C.targetAge} 歲的目標`
+                 : `比 ${C.targetAge} 歲的目標${diff > 0 ? '晚' : '早'} ${fmtMonths(Math.abs(diff))}`;
+      set(`照現在的步調，${fmtMonths(C.ageMonths + estMonths, true)}可以退休`,
+          `大約在 ${when.getFullYear()} 年 ${when.getMonth() + 1} 月，${vs}。`, cls);
+    }
+
+    // 結論的下一步：想在目標年齡退休，每月要投多少
+    function renderNeeded(total, C, P, estMonths) {
+      const el   = document.getElementById('headlineTip');
+      const need = total && estMonths > 0 ? P.needed(C.targetReal, C.targetMonths) : null;
+      el.textContent = '';
+      if (need === null) return;
+
+      const sum    = need.stock + need.bond;
+      const diff   = sum - C.stockMonthly - C.bondMonthly;
+      const amount = (twd, tag = 'span') => { const el = document.createElement(tag); el.textContent = fmtD(twd); return el; };
+      const split  = need.stock && need.bond ? ['（股票 ', amount(need.stock), '、債券 ', amount(need.bond), '）'] : [];
+      if (estMonths > C.targetMonths) {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'text-btn'; btn.textContent = '套用';
+        btn.onclick = () => applyNeededInvest(need);
+        el.append(`想在 ${C.targetAge} 歲退休，每月要投 `, amount(sum, 'b'), ...split, '，比現在多 ', amount(diff), '。', btn);
+      } else if (sum === 0) {
+        el.append(`就算不再投入，${C.targetAge} 歲也能達標。`);
+      } else if (diff < 0) {
+        el.append(`只想趕上 ${C.targetAge} 歲的話，每月投 `, amount(sum, 'b'), ' 就夠，比現在少 ', amount(-diff), '。');
       }
     }
 
+    // 兩桶的金額、占比與標的；點標的換桶
+    function renderBuckets(items, total) {
+      ['stock', 'bond'].forEach(bucket => {
+        const mine = items.filter(a => bucketOf(a.key) === bucket).sort((a, b) => b.twd - a.twd);
+        const sum  = mine.reduce((t, a) => t + a.twd, 0);
+        document.getElementById(bucket + 'BucketSum').textContent = total ? `${fmtD(sum)}，占 ${(sum / total * 100).toFixed(1)}%` : '—';
+        const box = document.getElementById(bucket + 'Chips');
+        box.textContent = '';
+        mine.forEach(a => {
+          const chip = document.createElement('button');
+          const amt  = document.createElement('span');
+          amt.textContent = fmtShort(a.twd) + ' ⇄';
+          chip.type = 'button'; chip.className = 'chip'; chip.dataset.key = a.key;
+          chip.title = `改用${bucket === 'stock' ? '債券' : '股票'}的年化計算`;
+          chip.setAttribute('aria-label', `${a.label}，${chip.title}`);
+          chip.append(a.label, amt);
+          chip.onclick = () => moveAsset(a.key);
+          box.append(chip);
+        });
+        if (!mine.length) { const t = document.createElement('span'); t.className = 'chips-empty'; t.textContent = '目前沒有標的'; box.append(t); }
+      });
+    }
+
+    // ── 成長路徑圖 ──
+    // 色塊 = 帳面金額（靛：自己放進去的，綠：賺到的）；琥珀虛線 = 實際購買力；青虛線 = 退休目標（今日購買力）。
+    // 達標以琥珀虛線碰到目標線為準，與 monthsTo 同一條公式。
+    let drawHill = null;
+
+    function renderHill(total, C, P, estMonths, reachable) {
+      const svg = document.getElementById('hill');
+      const tip = document.getElementById('hillTip');
+      hideHillTip();
+      svg.style.display = total ? '' : 'none';
+      const crossNote = document.getElementById('crossNote');
+      crossNote.textContent = '';
+      if (!total) { svg.innerHTML = ''; drawHill = null; return; }
+
+      const end  = Math.ceil(Math.max(reachable ? estMonths : C.targetMonths + 120, C.targetMonths, 24) * 1.1);
+      const yMax = Math.max(C.targetReal, P.nominalAt(end), P.realAt(end), total) * 1.06;
+
+      const monthLabel = m => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + m); return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`; };
+      const cross    = P.crossAt();
+      const crossAge = fmtMonths(C.ageMonths + cross, true);
+      crossNote.textContent = C.stockMonthly + C.bondMonthly <= 0 ? '沒有每月投入，所以不標黃金交叉。'
+        : cross === Infinity ? '黃金交叉是一年賺到的錢首次超過一年投入的錢，照現在的設定 50 年內不會發生。'
+        : `★ 黃金交叉在 ${crossAge}（${monthLabel(cross)}）：最近一年賺到的錢，首次超過同一年投入的錢。` + (cross > end ? '時間較晚，不在圖的範圍內。' : '');
+
+      drawHill = () => {
+        const W = svg.clientWidth, H = svg.clientHeight;
+        if (!W) return;
+        hideHillTip();
+        const base = H - 28, top = 30;
+        const x = m => m / end * W;
+        const y = v => base - Math.max(v, 0) / yMax * (base - top);
+        const months = Array.from({ length: 81 }, (_, k) => k / 80 * end);
+        const line = f => months.map(m => `${x(m).toFixed(1)},${y(f(m)).toFixed(1)}`).join(' L');
+        const area = f => `M0,${base} L${line(f)} L${W},${base} Z`;
+        const text = (tx, ty, str, cls = '', anchor = 'start') => `<text x="${tx}" y="${ty}" class="${cls}" text-anchor="${anchor}">${str}</text>`;
+        const dot  = (m, f, color, r = 4.5) => `<circle cx="${x(m)}" cy="${y(f(m))}" r="${r}" fill="var(--${color})" stroke="var(--hero)" stroke-width="2"/>`;
+        const paid = m => Math.min(P.paidAt(m), P.nominalAt(m));   // 報酬為負時，色塊不超過帳面金額
+
+        // 年齡刻度：取不擠的最小年距
+        const perYear = W / end * 12;
+        const step = [1, 2, 3, 5, 10].find(n => n * perYear >= 58) || 20;
+        let ticks = '';
+        for (let age = Math.ceil(C.ageMonths / 12); (age * 12 - C.ageMonths) <= end; age++) {
+          const tx = x(age * 12 - C.ageMonths);
+          if (age % step === 0 && tx > 20 && tx < W - 24) ticks += text(tx, H - 6, `${age} 歲`, 'axis', 'middle');
+        }
+
+        const goalY = y(C.targetReal);
+        const atX   = (f, px) => y(f(Math.min(Math.max(px / W, 0), 1) * end));   // 供標籤避開曲線
+        const goalW = W >= 560 ? 215 : 95;                                        // 目標文字大約的寬度
+        const belowY = Math.max(goalY + 20, y(total) + 21);
+        const goalBelow = atX(P.nominalAt, goalW) < goalY - 1 && belowY + 4 < base;   // 曲線會穿過目標文字時，改放到線下
+        let marks = `<line x1="0" x2="${W}" y1="${goalY}" y2="${goalY}" stroke="var(--goal)" stroke-width="2" stroke-dasharray="3 6"/>`
+          + text(0, goalBelow ? belowY : goalY - 10, `目標 ${fmtShort(C.targetReal)}` + (W >= 560 ? `，每月可領 ${fmtShort(ruleIncome(C.targetReal))}` : ''));
+
+        if (cross <= end) {
+          const cx = x(cross), left = cx > W - 185 && cx > 180;   // 右邊放不下、左邊放得下才換邊
+          marks += `<line x1="${cx}" x2="${cx}" y1="4" y2="${base}" stroke="var(--chart-top)" stroke-width="1.5" stroke-dasharray="3 4"/>`
+            + dot(cross, P.nominalAt, 'chart-top') + text(cx + (left ? -8 : 8), 15, `${W < 320 ? '' : '★ '}${crossAge}黃金交叉`, 'cross', left ? 'end' : 'start');
+        }
+        if (C.targetMonths > 0) {
+          const m = C.targetMonths, tx = x(m), flip = tx < 190, side = flip ? 1 : -1;
+          // 帳面標籤放在曲線上方、購買力放在兩條線下方，並避開目標線
+          const far = tx + side * 165;
+          let bookY = Math.min(y(P.nominalAt(m)), atX(P.nominalAt, far)) - 13;
+          let realY = Math.max(y(P.realAt(m)), y(paid(m)), atX(P.realAt, far), atX(paid, far)) + 22;
+          if (Math.abs(bookY - 5 - goalY) < 18) bookY = goalY - 28;
+          if (Math.abs(realY - 5 - goalY) < 18) realY = goalY + 28;
+          realY = Math.min(realY, base - 8);
+          marks += `<line x1="${tx}" x2="${tx}" y1="${y(P.nominalAt(m))}" y2="${base}" stroke="var(--ink)" stroke-opacity="0.4"/>`
+            + dot(m, P.nominalAt, 'chart-top') + dot(m, P.realAt, 'chart-real')
+            + text(tx + side * 10, bookY, `${C.targetAge} 歲帳面 ${fmtShort(P.nominalAt(m))}`, 'strong halo', flip ? 'start' : 'end')
+            + text(tx + side * 10, realY, `購買力 ${fmtShort(P.realAt(m))}`, 'strong', flip ? 'start' : 'end');
+        }
+        if (reachable && estMonths > 0) {
+          const ex = x(estMonths);
+          const right = Math.min(Math.max(ex + 58, (goalBelow ? 95 : goalW) + 120), W);   // 太靠左時讓開左側文字
+          const edge  = atX(P.nominalAt, right);
+          const estY  = edge > goalY - 42 && edge < goalY - 6 ? edge - 12 : goalY - 18;    // 曲線會穿過文字時往上移
+          const dotX  = x(C.targetMonths);                                                 // 目標年齡的圓點落在文字左端時，改用短標籤讓開
+          const short = C.targetMonths > 0 && dotX > right - 124 && dotX < right - 88 && Math.abs(y(P.nominalAt(C.targetMonths)) - estY + 5) < 18;
+          marks += `<circle cx="${ex}" cy="${goalY}" r="8" fill="var(--ink)" stroke="var(--goal)" stroke-width="4"/>`
+            + text(right, estY, fmtMonths(C.ageMonths + estMonths, true) + (short ? '' : '達標'), 'strong', 'end');
+        }
+        let nowY = Math.min(y(total), atX(P.nominalAt, 105)) - 14;
+        if (nowY > goalY - 30 && nowY < goalY + 16) nowY = goalY - 30;   // 靠近目標線時移到目標文字上方
+        marks += `<circle cx="5" cy="${y(total)}" r="5" fill="var(--ink)"/>` + text(0, nowY, `現在 ${fmtShort(total)}`, 'strong');
+
+        const fade = (id, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--${c})"/><stop offset="1" stop-color="var(--${c}-end)"/></linearGradient>`;
+        const curve = (f, color, extra = '') => `<path d="M${line(f)}" fill="none" stroke="var(--${color})" stroke-width="2.5" stroke-linejoin="round" ${extra}/>`;
+        svg.innerHTML = `<defs>${fade('hillBack', 'hill-back')}${fade('hillFront', 'hill-front')}</defs>`
+          + `<path d="${area(P.nominalAt)}" fill="url(#hillBack)"/><path d="${area(paid)}" fill="url(#hillFront)"/>`
+          + curve(paid, 'chart-paid') + curve(P.nominalAt, 'chart-top') + curve(P.realAt, 'chart-real', 'stroke-dasharray="7 5"')
+          + ticks + marks + '<g id="hillCursor"></g>';
+
+        // 滑過提示：每月一格，金額都是完整數字。
+        // 先各自進位到顯示位數再相減，畫面上「放進去＋賺到」「股票＋債券」才會剛好等於帳面。
+        const unit  = 10 ** (CURRENCY_DECIMALS[displayCurrency] ?? 2);
+        const snap  = twd => fromDisplayNum(Math.round(toDisplayNum(twd) * unit) / unit);
+        const row   = (name, value, mark = '') => `<div class="tip-row"><span><i ${mark}></i>${name}</span><b>${value}</b></div>`;
+        const fill  = color => `style="background:var(--${color})"`;
+        const lineMark = (color, cls = '') => `class="stroke ${cls}" style="border-color:var(--${color})"`;
+        const showAt = e => {
+          const box  = svg.getBoundingClientRect();
+          const m    = Math.min(Math.max(Math.round((e.clientX - box.left) / W * end), 0), end);
+          const cx   = x(m), book = snap(P.nominalAt(m)), put = snap(P.paidAt(m)), stock = snap(P.stockAt(m) * P.inflate(m));
+          document.getElementById('hillCursor').innerHTML =
+            `<line x1="${cx}" x2="${cx}" y1="${top - 20}" y2="${base}" stroke="var(--ink-3)" stroke-width="1.2" stroke-dasharray="3 3"/>`
+            + dot(m, paid, 'chart-paid') + dot(m, P.realAt, 'chart-real') + dot(m, P.nominalAt, 'chart-top', 5);
+          tip.innerHTML = `<div class="tip-title">${fmtMonths(C.ageMonths + m, true)}${P.crossed(m) ? '<em>黃金交叉</em>' : ''}<span>${m ? monthLabel(m) : '現在'}</span>`
+            + `</div>`
+            + `<div class="tip-group">` + row('帳面總資產', fmtD(book), lineMark('chart-top')) + row('自己放進去的', fmtD(put), fill('c-principal'))
+            + row('賺到的', `${fmtD(book - put)} (${(book > 0 ? (book - put) / book * 100 : 0).toFixed(1)}%)`, fill('c-gain')) + `</div>`
+            + `<div class="tip-group">` + row('股票', fmtD(stock)) + row('債券與現金', fmtD(book - stock)) + `</div>`
+            + `<div class="tip-group">` + row('實際購買力', fmtD(P.realAt(m)), lineMark('chart-real', 'dashed')) + row('4% 法則每月可領', fmtD(ruleIncome(P.realAt(m)))) + `</div>`;
+          tip.classList.add('visible');
+          const px = e.clientX - box.left, w = tip.offsetWidth, h = tip.offsetHeight;
+          let left = px + 16 + w <= W ? px + 16 : Math.max(px - 16 - w, 0);
+          let tipY = Math.max(Math.min(e.clientY - box.top - h * 0.35, H - h), 0);
+          if (matchMedia('(max-width: 768px)').matches) {
+            left = 0;
+            tipY = box.top >= h + 12 ? -h - 8                              // 圖上方放得下
+                 : innerHeight - box.bottom >= h + 12 ? H + 8              // 改放圖下方
+                 : 4 - box.top;                                            // 都放不下：貼齊螢幕頂端
+          }
+          tipY = Math.max(Math.min(tipY, innerHeight - 4 - h - box.top), 4 - box.top);   // 放開就消失，無法捲去看，所以整張都要在螢幕內
+          tip.style.left = left + 'px';
+          tip.style.top  = tipY + 'px';
+        };
+        svg.onpointermove  = svg.onpointerdown = showAt;
+        svg.onpointerleave = svg.onpointercancel = hideHillTip;
+        svg.onpointerup    = e => { if (e.pointerType !== 'mouse') hideHillTip(); };   // 手指放開就消失
+        svg.setAttribute('aria-label', `資產成長路徑：現在 ${fmtD(total)}，${C.targetAge} 歲時帳面約 ${fmtShort(P.nominalAt(C.targetMonths))}，實際購買力約 ${fmtShort(P.realAt(C.targetMonths))}，${cross <= end ? `${crossAge}黃金交叉，` : ''}`
+          + (reachable ? `${fmtMonths(C.ageMonths + estMonths, true)}達到目標 ${fmtD(C.targetReal)}` : `50 年內未達目標 ${fmtD(C.targetReal)}`));
+      };
+      drawHill();
+    }
+    function hideHillTip() {
+      document.getElementById('hillTip').classList.remove('visible');
+      const cursor = document.getElementById('hillCursor');
+      if (cursor) cursor.innerHTML = '';
+    }
+    const hillResize = new ResizeObserver(() => drawHill && drawHill());
+    hillResize.observe(document.getElementById('hill'));
+
+    // 資產組成條：投入本金 + 投資收益 + 銀行現金 + 勞退 = 總資產，整條長度 = 退休目標。
+    // 只拆既有總額，不另外計算。
+    function renderComposition(total, target) {
+      const principalTWD = principalUSD * (fxRates['USD'] || 0);
+      const gainTWD      = stockTWD - principalTWD;
+      // 虧損或沒有本金資料時無法拆成兩段，改以股票現值畫成一段
+      const canSplit     = principalTWD > 0 && gainTWD >= 0;
+      const parts = [
+        { key: 'principal', name: canSplit ? '股票投入本金' : '股票 / ETF 現值', value: canSplit ? principalTWD : stockTWD },
+        { key: 'gain',      name: '投資收益',   value: canSplit ? gainTWD : 0 },
+        { key: 'cash',      name: '銀行現金',   value: bankCashTWD },
+        { key: 'labor',     name: '勞工退休金', value: laborTWD },
+      ].filter(p => p.value > 0);
+      const describe = p => `${p.name} ${fmtD(p.value)}（占總資產 ${(p.value / total * 100).toFixed(1)}%）`;
+
+      const bar  = document.getElementById('compBar');
+      const note = document.getElementById('compNote');
+      const hint = total ? '整條是退休目標，有顏色的是已經有的。滑過色塊可以看金額。' : '';
+      bar.setAttribute('aria-label', '總資產組成：' + parts.map(describe).join('、'));
+      bar.innerHTML = parts.map((p, k) => `<div class="comp-seg comp-${p.key}" data-k="${k}" style="flex:${p.value} 1 0"></div>`).join('')
+        + (total && target > total ? `<div class="comp-rest" style="flex:${target - total} 1 0"></div>` : '');
+      note.textContent = hint;
+      bar.onpointerover  = e => { note.textContent = e.target.dataset.k ? describe(parts[e.target.dataset.k]) : hint; };
+      bar.onpointerleave = () => { note.textContent = hint; };
+    }
+
     function renderInvestmentReturn() {
-      if (!stockCostTWD) return;
+      if (!stockCostTWD) {   // 股票尚未載入或抓取失敗：清空，不留上一次的數字
+        ['investedPrincipal', 'totalReturn', 'actualPrincipalTWD', 'calcPrincipalTWD', 'interestIncome', 'capitalGain']
+          .forEach(id => { document.getElementById(id).textContent = '—'; });
+        document.getElementById('totalReturn').className      = '';
+        document.getElementById('totalReturnSub').textContent = '';
+        return;
+      }
 
       const usdToTWD        = fxRates['USD'] || 0;
       const actualUSD       = principalUSD;   // canonical（USD）
@@ -894,17 +1280,15 @@
 
       // 總覽卡片
       document.getElementById('investedPrincipal').textContent    = actualTWD ? fmtD(actualTWD) : '—';
-      document.getElementById('investedPrincipalSub').textContent = displayCurrency;
       document.getElementById('totalReturn').textContent          = `${trSign}${fmtD(totalReturnTWD)}`;
-      document.getElementById('totalReturn').className            = 'value ' + trColor;
-      document.getElementById('totalReturnSub').textContent       = `${trSign}${totalReturnPct.toFixed(2)}% 相對實際投入`;
+      document.getElementById('totalReturn').className            = trColor;
+      document.getElementById('totalReturnSub').textContent       = `（${trSign}${totalReturnPct.toFixed(2)}%）`;
 
       // 明細
       document.getElementById('actualPrincipalTWD').textContent = actualTWD ? fmtD(actualTWD) : '—';
       document.getElementById('calcPrincipalTWD').textContent   = fmtD(calcTWD);
       document.getElementById('interestIncome').innerHTML       = `<span class="${icColor}">${icSign}${fmtD(interestTWD)}</span>`;
       document.getElementById('capitalGain').innerHTML          = `<span class="${cgColor}">${cgSign}${fmtD(capitalGainTWD)}</span>`;
-      document.getElementById('totalReturnDetail').innerHTML    = `<span class="${trColor}">${trSign}${fmtD(totalReturnTWD)} (${trSign}${totalReturnPct.toFixed(2)}%)</span>`;
     }
 
     function updateAllocationPct() {
@@ -932,10 +1316,35 @@
       }
     }
 
+    // type：'ok' 正常｜'warn' 有資料但不完整｜'err' 失敗｜'' 處理中
+    const FEED_NAMES = { bankStatus: '銀行', stockStatus: '股票', laborStatus: '勞退' };
+    const feedStatus = {};
+
     function setStatus(id, msg, type) {
       const el = document.getElementById(id);
       el.textContent = msg;
       el.className = 'status-line' + (type ? ' ' + type : '');
+      feedStatus[id] = { msg, type };
+      renderDataStatus();
+    }
+
+    // 頁首彙整三個資料來源：全部正常只顯示一行，有問題才逐項列出。
+    // （抓取失敗的 accordion 會被隱藏，錯誤必須顯示在這裡才看得到）
+    function renderDataStatus() {
+      const el  = document.getElementById('dataStatus');
+      const all = Object.keys(FEED_NAMES).map(id => ({ name: FEED_NAMES[id], ...feedStatus[id] }));
+      const set = (msg, cls) => { el.textContent = msg; el.className = 'status-line ' + cls; el.title = ''; };
+
+      const issues = all.filter(f => f.type === 'err' || f.type === 'warn');
+      if (issues.length) {
+        const hasErr = issues.some(f => f.type === 'err');
+        set(issues.map(f => `${f.name}：${f.msg}`).join('；') + (hasErr ? '（總額可能不完整）' : ''), hasErr ? 'err' : 'warn');
+        return;
+      }
+      if (all.some(f => f.type !== 'ok')) { set('更新中…', ''); return; }
+      const now = new Date();
+      set(`${now.getMonth() + 1} 月 ${now.getDate()} 日更新，1 美元 = ${fxRates['USD']?.toFixed(2) ?? '—'} 台幣`, 'ok');
+      el.title = all.map(f => `${f.name}：${f.msg}`).join('\n');   // 各來源細節（快照或 Google Sheets）
     }
 
     // ── 銀行 CSV ──
@@ -1043,7 +1452,7 @@
     }
 
     async function fetchStockPrice(ticker) {
-      const res  = await fetch(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${FINNHUB_KEY}`);
+      const res  = await fetch(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${FINNHUB_KEY}`, { signal: AbortSignal.timeout(8000) });   // 單檔卡住時改用成本價，不拖住整頁
       const data = await res.json();
       return data.c ?? null;
     }
@@ -1083,8 +1492,8 @@
           : `${s.pnlUSD >= 0 ? '+' : ''}${fmtUSD(s.pnlUSD)} (${s.pnlUSD >= 0 ? '+' : ''}${s.pnlPct.toFixed(2)}%)`;
         const priceLabel = s.priceUSD
           ? (s.isTWD
-              ? `${fmtUSD(s.priceUSD)} <span style="font-size:0.7rem;color:#64748b">≈ NT$${s.origPriceTWD?.toLocaleString('en-US')} ${s.priceSource}</span>`
-              : `${fmtUSD(s.priceUSD)} <span style="font-size:0.7rem;color:#64748b">${s.priceSource}</span>`)
+              ? `${fmtUSD(s.priceUSD)} <span style="font-size:0.7rem;color:var(--ink-3)">≈ NT$${s.origPriceTWD?.toLocaleString('en-US')} ${s.priceSource}</span>`
+              : `${fmtUSD(s.priceUSD)} <span style="font-size:0.7rem;color:var(--ink-3)">${s.priceSource}</span>`)
           : '—';
         const el = document.createElement('div');
         el.className = 'stock-item';
@@ -1107,7 +1516,7 @@
             <div class="stock-detail-row"><span class="dl">持倉成本（USD）</span><span class="dr">${fmtUSD(s.totalCost)}</span></div>
             <div class="stock-detail-row"><span class="dl">每股持倉成本（USD）</span><span class="dr">${
               s.isTWD
-                ? `${fmtUSD(s.avgCostUSD)} <span style="font-size:0.7rem;color:#64748b">≈ NT$${s.origAvgTWD?.toLocaleString('en-US')}</span>`
+                ? `${fmtUSD(s.avgCostUSD)} <span style="font-size:0.7rem;color:var(--ink-3)">≈ NT$${s.origAvgTWD?.toLocaleString('en-US')}</span>`
                 : fmtUSD(s.avgCostUSD)
             }</span></div>
             <div class="stock-detail-row"><span class="dl">未實現損益</span><span class="dr ${pnlColor}">${pnlText || '—'}</span></div>
@@ -1176,7 +1585,7 @@
       if (stockDonutChart) { stockDonutChart.destroy(); stockDonutChart = null; }
       const { openStocks, cash } = data;
       const items = openStocks.map(s => ({ label: s.ticker, value: s.twdValue, color: s.color }));
-      if (cash && cash.twdValue > 0) items.push({ label: '現金', value: cash.twdValue, color: '#475569' });
+      if (cash && cash.twdValue > 0) items.push({ label: '現金', value: cash.twdValue, color: '#8d93a8' });
 
       const total = items.reduce((s, i) => s + i.value, 0);
       const segments = items.map(item => {
@@ -1189,9 +1598,9 @@
         const pct = total > 0 ? (item.value / total * 100).toFixed(1) : '0.0';
         return `<div class="strip-legend-item" data-ticker="${item.label}">
           <div class="strip-legend-dot" style="background:${item.color}"></div>
-          <span style="color:#e2e8f0;font-weight:600">${item.label}</span>
-          <span style="color:#64748b">${pct}%</span>
-          <span style="color:#94a3b8">${fmtD(item.value)}</span>
+          <span style="color:var(--ink);font-weight:600">${item.label}</span>
+          <span style="color:var(--ink-3)">${pct}%</span>
+          <span style="color:var(--ink-2)">${fmtD(item.value)}</span>
         </div>`;
       }).join('');
 
@@ -1231,7 +1640,7 @@
 
       const bars = sorted.map(s => {
         const pct      = (s.twdValue / maxVal * 100).toFixed(1);
-        const barColor = s.pnlUSD === null ? s.color : s.pnlUSD >= 0 ? '#10b981' : '#ef4444';
+        const barColor = s.pnlUSD === null ? s.color : s.pnlUSD >= 0 ? '#35b070' : '#d9604c';
         const pnlColor = s.pnlUSD === null ? '' : s.pnlUSD >= 0 ? 'green' : 'red';
         const pnlText  = s.pnlUSD === null ? '—'
           : `${s.pnlUSD >= 0 ? '+' : ''}${s.pnlPct.toFixed(2)}%`;
@@ -1253,13 +1662,13 @@
       if (stockDonutChart) { stockDonutChart.destroy(); stockDonutChart = null; }
       const { openStocks, cash } = data;
       const items = openStocks.map(s => ({ label: s.ticker, value: s.twdValue, color: s.color, pnlPct: s.pnlPct }));
-      if (cash && cash.twdValue > 0) items.push({ label: '現金', value: cash.twdValue, color: '#475569', pnlPct: null });
+      if (cash && cash.twdValue > 0) items.push({ label: '現金', value: cash.twdValue, color: '#8d93a8', pnlPct: null });
 
       const total = items.reduce((s, i) => s + i.value, 0);
       const legendHtml = items.map(item => {
         const pct     = total > 0 ? (item.value / total * 100).toFixed(1) : '0.0';
         const pnlSpan = item.pnlPct != null
-          ? `<span style="margin-left:0.4rem;color:${item.pnlPct >= 0 ? '#10b981' : '#ef4444'}">${item.pnlPct >= 0 ? '+' : ''}${item.pnlPct.toFixed(1)}%</span>`
+          ? `<span style="margin-left:0.4rem;color:${item.pnlPct >= 0 ? '#35b070' : '#d9604c'}">${item.pnlPct >= 0 ? '+' : ''}${item.pnlPct.toFixed(1)}%</span>`
           : '';
         return `<div class="donut-legend-item">
           <div class="donut-legend-dot" style="background:${item.color}"></div>
@@ -1277,7 +1686,7 @@
 
       if (typeof Chart === 'undefined') {
         document.querySelector('.donut-canvas-wrap').innerHTML =
-          '<p style="color:#64748b;font-size:0.82rem;padding:1rem">需要網路連線載入圖表</p>';
+          '<p style="color:var(--ink-3);font-size:0.82rem;padding:1rem">需要網路連線載入圖表</p>';
         return;
       }
 
@@ -1288,7 +1697,7 @@
           datasets: [{
             data: items.map(i => i.value),
             backgroundColor: items.map(i => i.color),
-            borderColor: '#0f172a',
+            borderColor: getComputedStyle(document.documentElement).getPropertyValue('--sunk').trim(),
             borderWidth: 2,
           }]
         },
@@ -1423,7 +1832,7 @@
       const usdRate   = usdToTWD.toFixed(2);
       const sourceTag = dataSource === 'cache' ? `使用今日快照 · ${snapshotDate}` : `已從 Google Sheets 更新 · ${snapshotDate}`;
       const errTag    = fetchErrors ? `（${fetchErrors} 檔無法取得股價）` : '';
-      setStatus('stockStatus', `${sourceTag}${errTag} · 1 USD ≈ ${usdRate} TWD`, fetchErrors ? '' : 'ok');
+      setStatus('stockStatus', `${sourceTag}${errTag} · 1 USD ≈ ${usdRate} TWD`, fetchErrors ? 'warn' : 'ok');
 
       renderOverview();
       updateAllocationPct();
@@ -1439,11 +1848,14 @@
     async function loadAll() {
       const btn = document.getElementById('refreshBtn');
       btn.classList.add('loading');
+      loading = true;
 
       bankCashTWD = 0;
       stockTWD    = 0;
+      stockCostTWD = 0;
       laborTWD    = 0;
       fxRates     = {};
+      renderInvestmentReturn();
 
       document.getElementById('cashAccItem').style.display  = 'none';
       document.getElementById('stockAccItem').style.display = 'none';
@@ -1486,9 +1898,9 @@
       if (!availableCurrencies.includes(displayCurrency)) displayCurrency = 'TWD';
       populateCurrencyDropdown();
 
-      document.getElementById('updated').textContent =
-        new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
-
+      loading = false;
+      syncForecastInputs();
+      renderOverview();
       btn.classList.remove('loading');
     }
 
