@@ -43,6 +43,10 @@ FastAPI（Docker）
 
 密碼閘只看 `IS_LOCAL`（本機兩種模式都免密碼），不受 flag 影響。
 
+### 前端載入流程
+
+`loadAll()` 同時下載匯率與三張表，股票表一到就用 `fetchQuotes()` 同時抓所有持倉股價；換算與繪製一律等匯率到齊（`fxReady`）才開始，所以回來的先後順序不影響結果。每次載入先清空 `bankState` / `laborState` / `stockViewData`，避免某來源抓取失敗後，切幣別時把舊資料放回來並蓋掉失敗提示。載入中不重算總覽。
+
 ### 每日快照（GitHub Actions）
 
 快照不再依賴本機開 Docker：private 備份 repo（`src/data` 本身）的 `.github/workflows/snapshot.yml` 每天 08:30（台北）執行，checkout 公開主 repo 後跑 `api/snapshot.py`：
@@ -198,6 +202,7 @@ Response header `X-Data-Source: cache | fresh` 標示資料來源。
 - [x] 實際投入本金自動從 Google Sheets PRINCIPAL row 讀取（唯讀，不再手動輸入）
 - [x] 勞工退休金 Accordion（雇主提繳 / 個人提繳 / 累積收益，計入總資產）
 - [x] 本機資料來源 flag（`USE_SNAPSHOT_BACKEND`，預設網頁模式，不需 Docker）
+- [x] 匯率、試算表、股價同時下載（載入約 3.4 秒 → 1.5 秒）
 - [x] GitHub Actions 每日快照（private 備份 repo 排程 + `api/snapshot.py`，含 Finnhub 現價、非 CSV 擋下）
 
 ## 待開發

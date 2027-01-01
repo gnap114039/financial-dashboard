@@ -1225,7 +1225,7 @@
       const cursor = document.getElementById('hillCursor');
       if (cursor) cursor.innerHTML = '';
     }
-    const hillResize = new ResizeObserver(() => drawHill && drawHill());
+    const hillResize = new ResizeObserver(() => drawHill && !loading && drawHill());
     hillResize.observe(document.getElementById('hill'));
 
     // 資產組成條：投入本金 + 投資收益 + 銀行現金 + 勞退 = 總資產，整條長度 = 退休目標。
@@ -1455,6 +1455,15 @@
       const res  = await fetch(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${FINNHUB_KEY}`, { signal: AbortSignal.timeout(8000) });   // 單檔卡住時改用成本價，不拖住整頁
       const data = await res.json();
       return data.c ?? null;
+    }
+
+    // 同時抓所有需要即時股價的持倉（Current Price 為空或 '-'），回傳 { 代號: 價格 }。
+    // 單檔失敗記為 null，不影響其他檔，由 renderStockAccordion 改用成本價並計入失敗數。
+    const isOpenHolding  = row => !['cash', 'principal'].includes(row['Ticker'].toLowerCase()) && parseFloat(row['Total Share']) > 0;
+    const hasManualPrice = row => { const v = row['Current Price']?.trim(); return !!v && v !== '-'; };
+    async function fetchQuotes(rows) {
+      const tickers = rows.filter(r => isOpenHolding(r) && !hasManualPrice(r)).map(r => r['Ticker']);
+      return Object.fromEntries(await Promise.all(tickers.map(async t => [t, await fetchStockPrice(t).catch(() => null)])));
     }
 
     const STOCK_COLORS = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#f97316','#84cc16','#ec4899','#14b8a6'];
@@ -1715,9 +1724,7 @@
       });
     }
 
-    async function renderStockAccordion(rows, dataSource = 'fresh', snapshotDate = '') {
-      setStatus('stockStatus', '正在抓取即時股價與匯率…', '');
-
+    async function renderStockAccordion(rows, quotes, dataSource = 'fresh', snapshotDate = '') {
       const ok = await ensureFxRates(['USD']);
       if (!ok) { setStatus('stockStatus', '匯率抓取失敗', 'err'); return; }
 
@@ -1726,7 +1733,7 @@
       const specialTickers = ['cash', 'principal'];
       const cashRow      = rows.find(r => r['Ticker'].toLowerCase() === 'cash');
       const principalRow = rows.find(r => r['Ticker'].toLowerCase() === 'principal');
-      const openRows   = rows.filter(r => !specialTickers.includes(r['Ticker'].toLowerCase()) && parseFloat(r['Total Share']) > 0);
+      const openRows   = rows.filter(isOpenHolding);
       const closedRows = rows.filter(r => !specialTickers.includes(r['Ticker'].toLowerCase()) && parseFloat(r['Total Share']) === 0);
 
       let grandTotal      = 0;
@@ -1742,12 +1749,11 @@
         const rawAvg      = parseAmount(row['Average']);   // 每股持倉成本（持倉成本價，原幣別）
         const avgCostUSD  = isTWD ? rawAvg / usdToTWD : rawAvg;
         const origAvgTWD  = isTWD ? rawAvg : null;
-        const manualPrice = row['Current Price']?.trim();
 
         let marketValueUSD, priceUSD, pnlUSD, pnlPct, priceSource, origPriceTWD;
 
-        if (manualPrice && manualPrice !== '-') {
-          const rawPrice = parseAmount(manualPrice);
+        if (hasManualPrice(row)) {
+          const rawPrice = parseAmount(row['Current Price'].trim());
           if (isTWD) { origPriceTWD = rawPrice; priceUSD = rawPrice / usdToTWD; }
           else        { priceUSD = rawPrice; }
           marketValueUSD = shares * priceUSD;
@@ -1755,17 +1761,16 @@
           pnlPct         = totalCost !== 0 ? (pnlUSD / Math.abs(totalCost) * 100) : 0;
           priceSource    = isTWD ? '手動(TWD)' : '手動';
         } else {
-          try {
-            priceUSD = await fetchStockPrice(ticker);
-            if (priceUSD == null || priceUSD === 0) throw new Error('no price');
+          priceUSD = quotes[ticker] || null;   // 抓不到或回傳 0 都視為沒有股價
+          if (priceUSD) {
             finnhubPrices[ticker] = priceUSD;
             marketValueUSD = shares * priceUSD;
             pnlUSD         = marketValueUSD - totalCost;
             pnlPct         = totalCost !== 0 ? (pnlUSD / Math.abs(totalCost) * 100) : 0;
             priceSource    = '即時';
-          } catch {
+          } else {
             fetchErrors++;
-            priceUSD = null; marketValueUSD = totalCost; pnlUSD = null; pnlPct = null;
+            marketValueUSD = totalCost; pnlUSD = null; pnlPct = null;
             priceSource = null;
           }
         }
@@ -1855,6 +1860,7 @@
       stockCostTWD = 0;
       laborTWD    = 0;
       fxRates     = {};
+      bankState = laborState = stockViewData = null;   // 清掉上次資料，否則某來源這次抓失敗後，切幣別會把舊資料放回來並蓋掉失敗提示
       renderInvestmentReturn();
 
       document.getElementById('cashAccItem').style.display  = 'none';
@@ -1864,11 +1870,14 @@
       setStatus('stockStatus', '讀取 STOCK.csv…', '');
       setStatus('laborStatus', '讀取勞退資料…', '');
 
-      await ensureFxRates(['USD', 'EUR', 'JPY', 'MYR']);
+      // 匯率與三張表同時下載；換算與繪製一律等匯率到齊（await fxReady）才開始。
+      const fxReady = ensureFxRates(['USD', 'EUR', 'JPY', 'MYR']);   // 失敗回 false，不會 reject
 
       await Promise.all([
+        fxReady,   // 三張表都立刻失敗時，仍要等匯率到齊才組幣別選單
         fetchBankData()
-          .then(({ text, source, date }) => {
+          .then(async ({ text, source, date }) => {
+            await fxReady;
             const rows = parseBankCSV(text);
             if (!rows.length) { setStatus('bankStatus', '銀行資料為空', 'err'); return; }
             return renderBankAccordion(rows, source, date);
@@ -1876,14 +1885,18 @@
           .catch(e => setStatus('bankStatus', e.message, 'err')),
 
         fetchStockData()
-          .then(({ text, source, date }) => {
+          .then(async ({ text, source, date }) => {
             const rows = parseStockCSV(text);
-            return rows.length ? renderStockAccordion(rows, source, date) : setStatus('stockStatus', '股票資料為空', 'err');
+            if (!rows.length) { setStatus('stockStatus', '股票資料為空', 'err'); return; }
+            setStatus('stockStatus', '正在抓取即時股價與匯率…', '');
+            const [quotes] = await Promise.all([fetchQuotes(rows), fxReady]);
+            return renderStockAccordion(rows, quotes, source, date);
           })
           .catch(e => setStatus('stockStatus', e.message, 'err')),
 
         fetchLaborData()
-          .then(({ text, source, date }) => {
+          .then(async ({ text, source, date }) => {
+            await fxReady;
             const rows = parseLaborCSV(text);
             if (!rows.length) { setStatus('laborStatus', '勞退資料為空', 'err'); return; }
             renderLaborAccordion(rows, source, date);

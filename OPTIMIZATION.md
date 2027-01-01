@@ -32,7 +32,7 @@
 
 - [x] **匯率失敗外顯（取代靜默 1:1）** — `src/index.html`（commit 4e7ddb9）。`toDisplay` 缺匯率回 NaN → `fmtD` 顯示「匯率不可用」；下拉只列有匯率的幣別、與 bank render 解耦；`renderOverview` 自癒退回 TWD。經 13-agent 對抗式審查（2 問題已修）
 - [x] **集中 `renderAll()`，切幣別整頁重繪** — `src/index.html`（commit fc31795）。重繪 overview+投報+三 accordion+當前股票視圖；股票用 stockViewData 重繪不重打 Finnhub；onConfigChange 維持輕量
-- [ ] **Finnhub 報價平行化（+ AbortController timeout）** — `src/index.html:1238-1274`。N×RTT → ~1×RTT，單檔卡死不再拖垮整個手風琴
+- [x] **Finnhub 報價平行化（+ timeout）** — `src/index.html` `fetchQuotes()`（2027-01-01）。五檔同時抓、單檔 8 秒逾時；匯率與三張表也改為同時下載，實測載入約 3.4 秒 → 1.5 秒
 - [ ] **統一三 fetcher 為單一 `fetchFeed()`** — `src/index.html:550-595`，收掉 ~45 行重複
 - [x] **600 月迴圈改 annuity 閉式解** — `src/index.html`（隨退休模型統一一併完成）。`monthsToTarget` 閉式解；1080 組參數 brute-force 與舊迴圈一致
 - [ ] **無股票資料時投報卡仍給合理狀態 + 輸入驗證** — `src/index.html:788-789, 662-665`
