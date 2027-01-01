@@ -16,6 +16,6 @@ metadata:
 - 前端：單一 `src/index.html`，環境偵測自動切換資料來源
 - 後端：FastAPI（Docker），負責抓 Google Sheets CSV + 每日快照
 - 部署：GitHub Pages（靜態），本機用 Docker + Live Preview
-- 資料來源：Google Sheets 公開 CSV（股票／銀行現金／勞退三張手動更新，`history` 由 Apps Script 每天寫入）
+- 資料來源：Google Sheets，不公開，由 Apps Script 門房（`apps_script/gate.gs`）比對密碼後提供（股票／銀行現金／勞退三張手動更新，`history` 由 Apps Script 每天寫入）
 
 遷移自舊路徑 `/Users/gnap/Documents/financial` 的 session `0c8bdd05`。

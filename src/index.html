@@ -283,6 +283,9 @@
     #authBox p  { color: var(--ink-2); margin: 0.25rem 0 1.25rem; }
     #authInput  { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 1rem; letter-spacing: 0.2em; margin-bottom: 0.75rem; }
     #authSubmit { width: 100%; background: var(--ridge); color: var(--bg); font-weight: 600; border: 0; border-radius: 10px; padding: 0.75rem; cursor: pointer; }
+    #authSubmit:disabled { opacity: 0.6; cursor: default; }
+    #authRemember { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--ink-2); margin-bottom: 1rem; cursor: pointer; }
+    #authRemember input { width: 18px; height: 18px; accent-color: var(--ridge); }
     #authError  { font-size: 0.875rem; color: var(--down); margin-top: 0.75rem; min-height: 1.4em; }
 
     @media (max-width: 800px) {
@@ -319,13 +322,15 @@
 <body>
 
   <div id="authOverlay" style="display:none">
-    <div id="authBox">
+    <form id="authBox" onsubmit="signIn(event)">
       <h2>退休資產追蹤</h2>
       <p>請輸入密碼</p>
-      <input type="password" id="authInput" placeholder="••••••" onkeydown="if(event.key==='Enter')checkAuth()" />
-      <button id="authSubmit" onclick="checkAuth()">進入</button>
-      <div id="authError"></div>
-    </div>
+      <input type="text" autocomplete="username" value="dashboard" hidden>
+      <input type="password" id="authInput" autocomplete="current-password" aria-label="密碼" required>
+      <label id="authRemember"><input type="checkbox" id="rememberMe"> 記住這台裝置（只在自己的裝置勾選）</label>
+      <button id="authSubmit">進入</button>
+      <div id="authError" role="alert"></div>
+    </form>
   </div>
 
   <section class="band band-top">
@@ -449,19 +454,19 @@
     <div class="knobs knobs-3">
       <div class="knob">
         <label for="inputTargetAge">退休年齡</label>
-        <div class="knob-val"><input id="inputTargetAge" inputmode="numeric" autocomplete="off" value="45" oninput="onConfigChange('targetAge')" onchange="syncForecastInputs()"><span>歲</span></div>
+        <div class="knob-val"><input id="inputTargetAge" inputmode="numeric" autocomplete="off" value="45" oninput="onConfigChange('targetAge')" onchange="tidyInputs()"><span>歲</span></div>
         <input type="range" id="rangeTargetAge" min="34" max="70" step="1" value="45" aria-label="退休年齡" oninput="onRangeChange('targetAge', this.value)">
       </div>
       <div class="knob">
         <label for="inputTargetReal">退休金額</label>
-        <div class="knob-val"><input id="inputTargetReal" inputmode="decimal" autocomplete="off" value="30,000,000" oninput="onConfigChange('targetReal')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+        <div class="knob-val"><input id="inputTargetReal" inputmode="decimal" autocomplete="off" value="30,000,000" oninput="onConfigChange('targetReal')" onchange="tidyInputs()"><span class="cur-unit">TWD</span></div>
         <input type="range" id="rangeTargetReal" min="10000000" max="100000000" step="1000000" value="30000000" aria-label="退休金額" oninput="onRangeChange('targetReal', this.value)">
         <p class="note">加上通膨，到 <span id="noteTargetAge">45</span> 歲時約 <span id="inflatedTarget">—</span></p>
         <p class="note" id="targetNote" hidden></p>
       </div>
       <div class="knob">
         <label for="inputInflation">通膨假設</label>
-        <div class="knob-val"><input id="inputInflation" inputmode="decimal" autocomplete="off" value="3.2" oninput="onConfigChange('inflation')" onchange="syncForecastInputs()"><span>%</span></div>
+        <div class="knob-val"><input id="inputInflation" inputmode="decimal" autocomplete="off" value="3.2" oninput="onConfigChange('inflation')" onchange="tidyInputs()"><span>%</span></div>
         <input type="range" id="rangeInflation" min="0" max="8" step="0.1" value="3.2" aria-label="通膨假設" oninput="onRangeChange('inflation', this.value)">
       </div>
     </div>
@@ -473,12 +478,12 @@
         <div class="knobs">
           <div class="knob">
             <label for="inputStockReturn">預估年化報酬率</label>
-            <div class="knob-val"><input id="inputStockReturn" inputmode="decimal" autocomplete="off" value="8" oninput="onConfigChange('stockReturn')" onchange="syncForecastInputs()"><span>%</span></div>
+            <div class="knob-val"><input id="inputStockReturn" inputmode="decimal" autocomplete="off" value="8" oninput="onConfigChange('stockReturn')" onchange="tidyInputs()"><span>%</span></div>
             <input type="range" id="rangeStockReturn" min="0" max="15" step="0.5" value="8" aria-label="預估年化報酬率" oninput="onRangeChange('stockReturn', this.value)">
           </div>
           <div class="knob">
             <label for="inputStockMonthly">每月投入</label>
-            <div class="knob-val"><input id="inputStockMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('stockMonthly')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+            <div class="knob-val"><input id="inputStockMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('stockMonthly')" onchange="tidyInputs()"><span class="cur-unit">TWD</span></div>
             <input type="range" id="rangeStockMonthly" min="0" max="200000" step="5000" value="40000" aria-label="每月投入" oninput="onRangeChange('stockMonthly', this.value)">
           </div>
         </div>
@@ -489,12 +494,12 @@
         <div class="knobs">
           <div class="knob">
             <label for="inputBondReturn">預估年化報酬率</label>
-            <div class="knob-val"><input id="inputBondReturn" inputmode="decimal" autocomplete="off" value="4" oninput="onConfigChange('bondReturn')" onchange="syncForecastInputs()"><span>%</span></div>
+            <div class="knob-val"><input id="inputBondReturn" inputmode="decimal" autocomplete="off" value="4" oninput="onConfigChange('bondReturn')" onchange="tidyInputs()"><span>%</span></div>
             <input type="range" id="rangeBondReturn" min="0" max="10" step="0.25" value="4" aria-label="預估年化報酬率" oninput="onRangeChange('bondReturn', this.value)">
           </div>
           <div class="knob">
             <label for="inputBondMonthly">每月投入</label>
-            <div class="knob-val"><input id="inputBondMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('bondMonthly')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+            <div class="knob-val"><input id="inputBondMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('bondMonthly')" onchange="tidyInputs()"><span class="cur-unit">TWD</span></div>
             <input type="range" id="rangeBondMonthly" min="0" max="200000" step="5000" value="40000" aria-label="每月投入" oninput="onRangeChange('bondMonthly', this.value)">
           </div>
         </div>
@@ -503,7 +508,7 @@
     </div>
     <p class="hill-note">點一下標的，就會換到另一邊，改用那邊的年化計算。</p>
 
-    <footer>僅供個人使用</footer>
+    <footer>僅供個人使用 <button type="button" class="text-btn" onclick="signOut()">登出</button></footer>
   </section>
 
   <script>
@@ -513,43 +518,66 @@
 
     // 本機資料來源切換：
     //   true  → 走 FastAPI（localhost:8000），每日快照 + Finnhub 股價回寫（需 docker compose up）
-    //   false → 網頁模式，與 GitHub Pages 相同直接讀 Google Sheets，不存快照（不需 Docker）
-    // 只影響資料來源；密碼閘仍依 IS_LOCAL 判斷（本機免密碼）。GitHub Pages 上一律為網頁模式。
+    //   false → 網頁模式，與 GitHub Pages 相同向門房拿資料，不存快照（不需 Docker）
     const USE_SNAPSHOT_BACKEND = false;
     const USE_BACKEND = IS_LOCAL && USE_SNAPSHOT_BACKEND;
 
-    // 密碼驗證（僅 GitHub Pages）
-    // 如需更換密碼：在瀏覽器 console 執行以下指令取得新 hash，再替換下方 PASSWORD_HASH
-    // (async()=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('你的密碼'));console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))})()
-    const PASSWORD_HASH = '06da8ba67dd5e0cb539ad724938a00ee9bdd14438bafd259d253459ba82701d0';
+    // ── 門房（apps_script/gate.gs）：密碼由 Google 那端比對，對了才給資料；這裡不存密碼也不存比對用的雜湊 ──
+    const GATE_URL     = 'https://script.google.com/macros/s/AKfycbysZaxkyIwQ8Xs5Cxq21ci_zHDAzQfchPfgqdLe4lR_2l-Ras40b3QKkTMaY3c0UXbf/exec';
+    const PASSWORD_KEY = 'gatePassword';
+    let sheetsReady    = null;   // 這次載入的四張表（Promise）
 
-    async function sha256(str) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-      return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+    const savedPassword = () => sessionStorage.getItem(PASSWORD_KEY) || localStorage.getItem(PASSWORD_KEY) || '';
+    function forgetPassword() {
+      sessionStorage.removeItem(PASSWORD_KEY);
+      localStorage.removeItem(PASSWORD_KEY);
     }
 
-    async function checkAuth() {
-      const input = document.getElementById('authInput').value;
-      const hash  = await sha256(input);
-      if (hash === PASSWORD_HASH) {
-        sessionStorage.setItem('auth', 'ok');
+    async function fetchSheets(password) {
+      let res;
+      try {
+        // 不設 Content-Type：維持簡單請求，Apps Script 不支援預檢（OPTIONS）
+        const r = await fetch(GATE_URL, { method: 'POST', body: JSON.stringify({ password }), signal: AbortSignal.timeout(30000) });
+        res = r.ok ? await r.json() : null;
+      } catch (e) { res = null; }
+      if (!res) throw new Error('連不到資料來源，請稍後再試');
+      if (!res.ok) throw Object.assign(new Error(res.message), { reason: res.reason });
+      return res.sheets;
+    }
+
+    function askPassword(message = '') {
+      document.getElementById('authError').textContent = message;
+      document.getElementById('authOverlay').style.display = 'flex';
+      document.getElementById('authInput').focus();
+    }
+
+    async function signIn(event) {
+      event.preventDefault();
+      const input = document.getElementById('authInput'), btn = document.getElementById('authSubmit');
+      const password = input.value.trim();
+      document.getElementById('authError').textContent = '';
+      btn.disabled = true;
+      btn.textContent = '確認中…';
+      try {
+        const sheets = await fetchSheets(password);
+        forgetPassword();
+        (document.getElementById('rememberMe').checked ? localStorage : sessionStorage).setItem(PASSWORD_KEY, password);
         document.getElementById('authOverlay').style.display = 'none';
-      } else {
-        document.getElementById('authError').textContent = '密碼錯誤';
-        document.getElementById('authInput').value = '';
-        document.getElementById('authInput').focus();
+        input.value = '';
+        loadAll(sheets);
+      } catch (e) {
+        if (e.reason === 'password') input.value = '';
+        askPassword(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '進入';
       }
     }
 
-    if (!IS_LOCAL && sessionStorage.getItem('auth') !== 'ok') {
-      document.getElementById('authOverlay').style.display = 'flex';
+    function signOut() {
+      forgetPassword();
+      location.reload();
     }
-
-    const STOCK_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF/pub?gid=756201628&single=true&output=csv';
-    const BANK_SHEET_URL  = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF/pub?gid=983098033&single=true&output=csv';
-    const LABOR_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF/pub?gid=889457991&single=true&output=csv';
-    const HISTORY_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF/pub?gid=574569272&single=true&output=csv';   // 每月一列的資產紀錄，由 Apps Script 每天更新
-    const LABOR_CACHE_KEY = 'laborPensionCache';
 
     // 本地日期 YYYY-MM-DD（避免 toISOString 的 UTC 造成午夜後 off-by-one）
     function localDate() {
@@ -557,58 +585,23 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    async function fetchStockData() {
-      const today = localDate();
-      if (USE_BACKEND) {
-        const r = await fetch('http://localhost:8000/api/stock/refresh');
-        if (!r.ok) throw new Error('API 回應錯誤');
-        return { text: await r.text(), source: r.headers.get('X-Data-Source') || 'fresh', date: r.headers.get('X-Snapshot-Date') || today };
-      }
-      const r = await fetch(STOCK_SHEET_URL);
-      if (!r.ok) throw new Error('無法取得股票資料');
-      return { text: await r.text(), source: 'fresh', date: today };
-    }
+    const SHEET_NAMES = { stock: '股票資料', bank: '銀行資料', pension: '勞退資料', history: '過去的紀錄' };
 
-    async function fetchBankData() {
+    async function fetchFeed(feed) {
       const today = localDate();
       if (USE_BACKEND) {
-        const r = await fetch('http://localhost:8000/api/bank/refresh');
+        const r = await fetch(`http://localhost:8000/api/${feed}/refresh`);
         if (!r.ok) throw new Error('API 回應錯誤');
         return { text: await r.text(), source: r.headers.get('X-Data-Source') || 'fresh', date: r.headers.get('X-Snapshot-Date') || today };
       }
-      const r = await fetch(BANK_SHEET_URL);
-      if (!r.ok) throw new Error('無法取得銀行資料');
-      return { text: await r.text(), source: 'fresh', date: today };
-    }
-
-    async function fetchLaborData() {
-      const today = localDate();
-      if (USE_BACKEND) {
-        const r = await fetch('http://localhost:8000/api/pension/refresh');
-        if (!r.ok) throw new Error('API 回應錯誤');
-        return { text: await r.text(), source: r.headers.get('X-Data-Source') || 'fresh', date: r.headers.get('X-Snapshot-Date') || today };
-      }
-      try {
-        const r = await fetch(LABOR_SHEET_URL);
-        if (!r.ok) throw new Error('無法取得勞退資料');
-        const text = await r.text();
-        localStorage.setItem(LABOR_CACHE_KEY, JSON.stringify({ text, date: today }));
-        return { text, source: 'fresh', date: today };
-      } catch (e) {
-        const cached = localStorage.getItem(LABOR_CACHE_KEY);
-        if (cached) {
-          const { text, date } = JSON.parse(cached);
-          return { text, source: 'cache', date };
-        }
-        throw e;
-      }
+      const text = (await sheetsReady)[feed];
+      if (text == null) throw new Error(`無法取得${SHEET_NAMES[feed]}`);   // 空白分頁是 ''，不算失敗
+      return { text, source: 'fresh', date: today };
     }
 
     // 過去每月一列：日期、各幣別「總資產 XXX」與「投入 XXX」（原幣金額）。今天以後的列不用，今天以即時資料為準
     async function fetchHistory() {
-      const r = await fetch(HISTORY_SHEET_URL, { signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error('無法取得過去的紀錄');
-      return parseHistory(await r.text());
+      return parseHistory((await fetchFeed('history')).text);
     }
 
     function parseHistory(text) {
@@ -676,8 +669,7 @@
       document.getElementById('accLaborTotal').textContent = fmtD(grandTotal);
       document.getElementById('laborAccItem').style.display = '';
       const sourceTag = source === 'cache' ? `本機快取 · ${date}` : `已從 Google Sheets 更新 · ${date}`;
-      // 網頁模式下用到本機快取＝這次抓取失敗，需提醒；後端模式的 cache 是今日快照，屬正常
-      setStatus('laborStatus', sourceTag, source === 'cache' && !USE_BACKEND ? 'warn' : 'ok');
+      setStatus('laborStatus', sourceTag, 'ok');
       renderOverview();
       updateAllocationPct();
     }
@@ -717,28 +709,20 @@
     const RATE_INPUTS  = { inflation: 'inputInflation', stockReturn: 'inputStockReturn', bondReturn: 'inputBondReturn' };
 
     // ── 退休金額隨通膨調整 ──
-    // 設定的金額是「當月的購買力」，之後每個月換算成現在的錢：base × (1 + rate)^(經過月數 ÷ 12)，取到整萬。
-    // amount、month：使用者設定的金額與月份；base、since、rate：計算的起點。
-    // 改金額 → 從這個月重新起算。改通膨 → 先把已調整的部分結算進 base，新的通膨只影響之後。
-    let targetPlan = null;
+    // 設定的金額是「當月的購買力」，之後每個月換算成現在的錢：amount × (1 + 通膨)^(經過月數 ÷ 12)，取到整萬。
+    // 改金額 → 從這個月重新起算。改通膨 → 整段用新的通膨重算，同樣的設定一定得到同樣的金額。
+    let targetPlan = null;   // { amount, month }：使用者設定的金額與月份
     const thisMonth   = () => localDate().slice(0, 7);
     const validMonth  = v => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
     const monthsSince = ym => { const [y, m] = ym.split('-').map(Number), d = new Date(); return Math.max((d.getFullYear() - y) * 12 + d.getMonth() + 1 - m, 0); };
     const inflationNow = () => readInput('inputInflation', PLAN_DEFAULT.inflation) / 100;
-    const startTarget = (amount, month, base = amount, since = month) => ({ amount, month, base, since, rate: inflationNow() });
-    const grownTarget = t => t.base * Math.pow(1 + t.rate, monthsSince(t.since) / 12);
-    const targetToday = t => { const v = grownTarget(t); return v === t.amount ? v : Math.round(v / 1e4) * 1e4 || v; };
+    const targetToday = t => { const v = t.amount * Math.pow(1 + inflationNow(), monthsSince(t.month) / 12); return v === t.amount ? v : Math.round(v / 1e4) * 1e4 || v; };
 
     function setTarget(amount) {
-      if (Math.abs(amount - targetRealTWD) < 1) return;   // 沒有真的改到金額，不重新起算
-      targetPlan    = startTarget(amount, thisMonth());
+      if (!(amount > 0) || Math.abs(amount - targetRealTWD) < 1) return;   // 不是有效金額，或沒有真的改到，就不重新起算
+      targetPlan    = { amount, month: thisMonth() };
       targetRealTWD = amount;
     }
-    function applyTargetRate() {
-      if (inflationNow() !== targetPlan.rate) targetPlan = { ...targetPlan, base: grownTarget(targetPlan), since: thisMonth(), rate: inflationNow() };
-      targetRealTWD = targetToday(targetPlan);
-    }
-
     // ── 資產分桶：每個標的用股票或債券的年化 ──
     // 這裡只是第一次看到時的預設；使用者點選後記在 bucketChoice，以使用者的選擇為準。
     // @ 開頭是非個股的資產（券商現金、銀行現金、勞退）
@@ -788,9 +772,9 @@
       Object.entries(RATE_INPUTS).forEach(([k, id]) => { document.getElementById(id).value = pick(k); });
       const positive  = v => Number.isFinite(v) && v > 0, saved = plan?.target;
       const amount    = pick('targetReal', positive);
-      targetPlan      = positive(saved?.amount) && positive(saved.base) && validMonth(saved.month) && validMonth(saved.since)
-        ? startTarget(saved.amount, saved.month, saved.base, saved.since)
-        : startTarget(amount, amount === PLAN_DEFAULT.targetReal ? TARGET_MONTH : '2027-01');   // 沒有月份的舊設定：自己改過的金額都是 2027 年 1 月存的
+      targetPlan      = positive(saved?.amount) && validMonth(saved.month)
+        ? { amount: saved.amount, month: saved.month }
+        : { amount, month: amount === PLAN_DEFAULT.targetReal ? TARGET_MONTH : '2027-01' };   // 沒有月份的舊設定：自己改過的金額都是 2027 年 1 月存的
       targetRealTWD   = targetToday(targetPlan);
       bucketChoice    = Object.fromEntries(Object.entries(plan?.buckets || {}).filter(([, v]) => v === 'stock' || v === 'bond'));
       syncForecastInputs();
@@ -801,7 +785,7 @@
       const plan = currentPlan();
       document.getElementById('resetPlan').hidden = !Object.keys(bucketChoice).length
         && Object.keys(PLAN_DEFAULT).every(k => plan[k] === PLAN_DEFAULT[k])
-        && targetRealTWD === targetToday(startTarget(PLAN_DEFAULT.targetReal, TARGET_MONTH));
+        && targetPlan.month === TARGET_MONTH;
     }
 
     function savePlan() {
@@ -836,9 +820,9 @@
     // 不改寫輸入框（避免游標跳動）；通膨/報酬率無 field，直接重算。
     function onConfigChange(field) {
       if (field === 'targetReal')    setTarget(fromDisplayNum(readInput('inputTargetReal', toDisplayNum(targetRealTWD))));
-      if (field === 'inflation')     applyTargetRate();
-      if (field === 'stockMonthly')  stockMonthlyTWD  = fromDisplayNum(readInput('inputStockMonthly', toDisplayNum(stockMonthlyTWD)));
-      if (field === 'bondMonthly')   bondMonthlyTWD   = fromDisplayNum(readInput('inputBondMonthly',  toDisplayNum(bondMonthlyTWD)));
+      if (field === 'inflation')   { targetRealTWD = targetToday(targetPlan); syncForecastInputs(); }   // 退休金額那格要跟著變
+      if (field === 'stockMonthly')  stockMonthlyTWD  = Math.max(fromDisplayNum(readInput('inputStockMonthly', toDisplayNum(stockMonthlyTWD))), 0);
+      if (field === 'bondMonthly')   bondMonthlyTWD   = Math.max(fromDisplayNum(readInput('inputBondMonthly',  toDisplayNum(bondMonthlyTWD))), 0);
       if (field === 'targetAge') {
         const v = Math.round(readInput('inputTargetAge', NaN));
         if (validTargetAge(v)) targetAge = v;   // 打到一半或超出範圍時先不套用，離開欄位會還原
@@ -847,6 +831,12 @@
       chartView = 'full';
       savePlan();
       renderOverview();
+    }
+
+    // 離開輸入框：把每一格改寫成實際拿來計算的數值（清空或打錯時不會留下空白）
+    function tidyInputs() {
+      Object.entries(RATE_INPUTS).forEach(([k, id]) => { document.getElementById(id).value = readInput(id, PLAN_DEFAULT[k]); });
+      syncForecastInputs();
     }
 
     // 拉滑桿：金額滑桿的刻度固定為 TWD（canonical），比率直接寫回輸入框
@@ -859,7 +849,7 @@
       if (field === 'bondMonthly')   bondMonthlyTWD   = v;
       if (field === 'targetAge')     targetAge        = v;
       if (RATE_INPUTS[field])        document.getElementById(RATE_INPUTS[field]).value = v;
-      if (field === 'inflation')     applyTargetRate();
+      if (field === 'inflation')     targetRealTWD = targetToday(targetPlan);
       syncForecastInputs();
       chartView = 'full';
       savePlan();
@@ -1060,7 +1050,7 @@
         const w   = sum > 0 ? C.stockMonthly / sum : 0.5;
         const gap = target - stock * growth(iS, m) - bond * growth(iB, m);
         const pmt = Math.max(gap / (w * annuity(iS, m) + (1 - w) * annuity(iB, m)), 0);
-        const up  = v => Math.ceil(v / 100 - 1e-9) * 100;
+        const up  = v => Math.max(Math.ceil(v / 100 - 1e-9), 0) * 100;   // max 也把 -0 變成 0
         return { stock: up(pmt * w), bond: up(pmt * (1 - w)) };
       };
       const nominalAt = m => realAt(m) * inflate(m);
@@ -1565,7 +1555,8 @@
       const issues = all.filter(f => f.type === 'err' || f.type === 'warn');
       if (issues.length) {
         const hasErr = issues.some(f => f.type === 'err');
-        set(issues.map(f => `${f.name}：${f.msg}`).join('；') + (hasErr ? '（總額可能不完整）' : ''), hasErr ? 'err' : 'warn');
+        const msgs   = [...new Set(issues.map(f => f.msg))];   // 同一個原因只說一次
+        set(msgs.map(msg => `${issues.filter(f => f.msg === msg).map(f => f.name).join('、')}：${msg}`).join('；') + (hasErr ? '（總額可能不完整）' : ''), hasErr ? 'err' : 'warn');
         return;
       }
       if (all.some(f => f.type !== 'ok')) { set('更新中…', ''); return; }
@@ -2077,7 +2068,8 @@
       return res.text();
     }
 
-    async function loadAll() {
+    // sheets：登入時已經拿到的資料，直接用，不再抓一次
+    async function loadAll(sheets) {
       const btn = document.getElementById('refreshBtn');
       btn.classList.add('loading');
       loading = true;
@@ -2100,12 +2092,22 @@
       setStatus('stockStatus', '讀取 STOCK.csv…', '');
       setStatus('laborStatus', '讀取勞退資料…', '');
 
-      // 匯率與三張表同時下載；換算與繪製一律等匯率到齊（await fxReady）才開始。
+      if (!USE_BACKEND) {
+        sheetsReady = sheets ? Promise.resolve(sheets) : fetchSheets(savedPassword());
+        sheetsReady.catch(e => {   // 其他錯誤由下面各來源自己顯示
+          if (e.reason !== 'password') return;
+          forgetPassword();
+          sessionStorage.setItem('gateExpired', '1');
+          location.reload();   // 重新載入才會把已經畫出來的金額清乾淨，只蓋住不算鎖住
+        });
+      }
+
+      // 匯率與試算表同時下載；換算與繪製一律等匯率到齊（await fxReady）才開始。
       const fxReady = ensureFxRates(Object.keys(CURRENCY_NAMES));   // 失敗回 false，不會 reject
 
       await Promise.all([
         fxReady,   // 三張表都立刻失敗時，仍要等匯率到齊才組幣別選單
-        fetchBankData()
+        fetchFeed('bank')
           .then(async ({ text, source, date }) => {
             await fxReady;
             const rows = parseBankCSV(text);
@@ -2114,7 +2116,7 @@
           })
           .catch(e => setStatus('bankStatus', e.message, 'err')),
 
-        fetchStockData()
+        fetchFeed('stock')
           .then(async ({ text, source, date }) => {
             const rows = parseStockCSV(text);
             if (!rows.length) { setStatus('stockStatus', '股票資料為空', 'err'); return; }
@@ -2124,7 +2126,7 @@
           })
           .catch(e => setStatus('stockStatus', e.message, 'err')),
 
-        fetchLaborData()
+        fetchFeed('pension')
           .then(async ({ text, source, date }) => {
             await fxReady;
             const rows = parseLaborCSV(text);
@@ -2152,7 +2154,10 @@
       btn.classList.remove('loading');
     }
 
-    loadAll();
+    localStorage.removeItem('laborPensionCache');   // 舊版留下的勞退金額
+    if (USE_BACKEND || savedPassword()) loadAll();
+    else askPassword(sessionStorage.getItem('gateExpired') ? '密碼已經換過，請重新輸入' : '');
+    sessionStorage.removeItem('gateExpired');
   </script>
 
 </body>

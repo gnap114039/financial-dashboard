@@ -5,5 +5,6 @@ services:
       - "8000:8000"
     environment:
       - TZ=Asia/Taipei
+      - GATE_BACKUP_KEY=${GATE_BACKUP_KEY}   # 放在同資料夾的 .env（不進 repo）
     volumes:
       - ./src/data:/app/data

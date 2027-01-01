@@ -1,7 +1,7 @@
-"""每日快照（不需啟動 FastAPI / Docker）：抓三張表存成今日快照，並用 Finnhub 補上持倉的 '-' 現價。
+"""每日快照（不需啟動 FastAPI / Docker）：向門房拿四張表存成今日快照，並用 Finnhub 補上持倉的 '-' 現價。
 
 由備份 repo 的 GitHub Actions 每日排程執行，也可本機手動執行：
-    DATA_DIR=src/data python api/snapshot.py
+    GATE_BACKUP_KEY=… DATA_DIR=src/data python api/snapshot.py
 
 直接沿用 main.py 的 FEEDS / 快照 / 回寫邏輯，產出格式與後端快照一致；
 今日快照已存在則不重抓（與後端 cache 行為相同），可重複執行。

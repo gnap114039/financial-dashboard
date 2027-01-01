@@ -11,32 +11,25 @@ from pathlib import Path
 from typing import Dict
 
 # ── 設定（皆可由環境變數覆寫，預設維持原值，行為不變）──
-SHEET_DOC_ID = os.environ.get(
-    "SHEET_DOC_ID",
-    "2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF",
+# 門房（apps_script/gate.gs）：帶對備份鑰匙才給試算表內容。鑰匙只從環境變數讀，不可寫進程式
+GATE_URL = os.environ.get(
+    "GATE_URL",
+    "https://script.google.com/macros/s/AKfycbysZaxkyIwQ8Xs5Cxq21ci_zHDAzQfchPfgqdLe4lR_2l-Ras40b3QKkTMaY3c0UXbf/exec",
 )
+GATE_BACKUP_KEY = os.environ.get("GATE_BACKUP_KEY", "").strip()
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data"))
 TZ = ZoneInfo(os.environ.get("TZ_NAME", "Asia/Taipei"))
-FETCH_TIMEOUT = float(os.environ.get("FETCH_TIMEOUT", "10"))
+FETCH_TIMEOUT = float(os.environ.get("FETCH_TIMEOUT", "30"))
 
-# 每個資料來源：工作表 gid + 快照子目錄（檔名前綴 == feed 名）
-FEEDS: Dict[str, Dict[str, object]] = {
-    "stock":   {"gid": os.environ.get("STOCK_GID", "756201628"),   "dir": DATA_DIR / "stock"},
-    "bank":    {"gid": os.environ.get("BANK_GID", "983098033"),    "dir": DATA_DIR / "bank"},
-    "pension": {"gid": os.environ.get("PENSION_GID", "889457991"), "dir": DATA_DIR / "pension"},
+# 每個資料來源的快照子目錄（檔名前綴 == feed 名 == 門房回傳的名稱）
+FEEDS: Dict[str, Dict[str, Path]] = {
+    feed: {"dir": DATA_DIR / feed} for feed in ("stock", "bank", "pension", "history")
 }
 
 
 def today_str() -> str:
     """以設定時區計算「今日」，避免容器 UTC 導致午夜後快照日期 off-by-one。"""
     return datetime.now(TZ).strftime("%Y-%m-%d")
-
-
-def sheet_url(gid: str) -> str:
-    return (
-        f"https://docs.google.com/spreadsheets/d/e/{SHEET_DOC_ID}"
-        f"/pub?gid={gid}&single=true&output=csv"
-    )
 
 
 app = FastAPI()
@@ -49,22 +42,26 @@ app.add_middleware(
 )
 
 
-async def _fetch_sheet(url: str) -> str:
+async def _fetch_sheet(feed: str) -> str:
+    if not GATE_BACKUP_KEY:
+        raise HTTPException(status_code=500, detail="沒有設定環境變數 GATE_BACKUP_KEY")
     async with httpx.AsyncClient(follow_redirects=True) as client:
         try:
-            resp = await client.get(url, timeout=FETCH_TIMEOUT)
+            resp = await client.post(GATE_URL, json={"backupKey": GATE_BACKUP_KEY}, timeout=FETCH_TIMEOUT)
             resp.raise_for_status()
-        except httpx.HTTPError as e:
-            raise HTTPException(status_code=502, detail=f"無法抓取 Google Sheets：{e}")
-    # Google 偶爾以 200 回 HTML 錯誤/登入頁；若寫成快照，當天之後都會讀到壞資料
-    content_type = resp.headers.get("content-type", "")
-    if "text/csv" not in content_type:
-        raise HTTPException(status_code=502, detail=f"Google Sheets 回傳非 CSV 內容（{content_type}）")
-    return resp.text
+            answer = resp.json()   # Google 偶爾以 200 回 HTML 錯誤頁，這裡會直接失敗，不會寫成快照
+        except (httpx.HTTPError, ValueError) as e:
+            raise HTTPException(status_code=502, detail=f"無法向門房取得資料：{type(e).__name__}")
+    if not answer.get("ok"):
+        raise HTTPException(status_code=502, detail=f"門房拒絕：{answer.get('message')}")
+    text = answer["sheets"].get(feed)
+    if not text:
+        raise HTTPException(status_code=502, detail=f"門房沒有 {feed} 的資料")
+    return text
 
 
 async def _refresh_feed(feed: str, force: bool) -> PlainTextResponse:
-    """回傳該 feed 的 CSV。今日快照存在且非強制時用快照；否則抓 Google Sheets 並存檔。"""
+    """回傳該 feed 的 CSV。今日快照存在且非強制時用快照；否則向門房拿並存檔。"""
     cfg = FEEDS[feed]
     date_str = today_str()
     snapshot = cfg["dir"] / f"{feed}_{date_str}.csv"
@@ -75,7 +72,7 @@ async def _refresh_feed(feed: str, force: bool) -> PlainTextResponse:
             headers={"X-Data-Source": "cache", "X-Snapshot-Date": date_str},
         )
 
-    csv_content = await _fetch_sheet(sheet_url(cfg["gid"]))
+    csv_content = await _fetch_sheet(feed)
     cfg["dir"].mkdir(parents=True, exist_ok=True)
     snapshot.write_text(csv_content, encoding="utf-8")
 

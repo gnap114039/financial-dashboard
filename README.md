@@ -17,7 +17,7 @@
 |---|---|
 | 前端 | 靜態 HTML + CSS + JavaScript（無框架） |
 | 後端 | FastAPI + Docker（本機限定） |
-| 資料來源 | Google Sheets 公開 CSV |
+| 資料來源 | Google Sheets（不公開，由 Apps Script 比對密碼後提供） |
 | 股價 | Finnhub API（即時）+ 手動備援 |
 | 圖表 | Chart.js（CDN） |
 | 部署 | GitHub Actions → GitHub Pages |
@@ -35,12 +35,14 @@
 
 | 值 | 模式 | 說明 |
 |---|---|---|
-| `false`（目前預設） | 網頁模式 | 與 GitHub Pages 相同，直接讀 Google Sheets，不存快照，不需 Docker |
+| `false`（目前預設） | 網頁模式 | 與 GitHub Pages 相同，輸入密碼後取得資料，不存快照，不需 Docker |
 | `true` | 快照模式 | 走 FastAPI，每日存快照到 `src/data/`，需先啟動 Docker |
 
 網頁模式直接用 Live Preview 開啟 `src/index.html` 即可。以下為快照模式的啟動方式。
 
 ### 啟動（快照模式）
+
+先在專案根目錄建立 `.env`，寫入 `GATE_BACKUP_KEY=備份鑰匙`（此檔不會進 repo）。
 
 ```bash
 # 第一次或修改 api/main.py 後
@@ -62,7 +64,7 @@ docker compose down
 
 ### 每日快照（不需 Docker）
 
-private 備份 repo（`src/data`）的 GitHub Actions 每天 08:30（台北）執行 `api/snapshot.py`，抓三張表並以 Finnhub 補上持倉現價後 commit。本機同步：
+private 備份 repo（`src/data`）的 GitHub Actions 每天 08:30（台北）執行 `api/snapshot.py`，取得四張表並以 Finnhub 補上持倉現價後 commit。本機同步：
 
 ```bash
 ./backup_data.sh   # 拉下遠端每日快照，並推上本機產生的快照
@@ -70,7 +72,7 @@ private 備份 repo（`src/data`）的 GitHub Actions 每天 08:30（台北）�
 
 ## 資料格式
 
-資料來源為 Google Sheets，需公開發布為 CSV：
+資料來源為 Google Sheets。試算表不需要也不應該公開，做法見下方「密碼保護」。
 
 **股票工作表**
 
@@ -94,13 +96,16 @@ private 備份 repo（`src/data`）的 GitHub Actions 每天 08:30（台北）�
 
 ## 部署（GitHub Pages）
 
-Push 到 `main` 分支後 GitHub Actions 自動部署。頁面有密碼保護（SHA-256 hash 驗證）。
+Push 到 `main` 分支後 GitHub Actions 自動部署。
 
-若需更換密碼，在瀏覽器 console 執行：
+## 密碼保護
 
-```javascript
-crypto.subtle.digest('SHA-256', new TextEncoder().encode('新密碼'))
-  .then(b => console.log([...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('')))
-```
+[apps_script/gate.gs](apps_script/gate.gs) 是綁在試算表上的 Apps Script，密碼對才回傳試算表內容。第一次設定：
 
-將輸出的 hash 替換 `src/index.html` 中的 `PASSWORD_HASH`。
+1. 在試算表的 Apps Script 新增檔案，貼上 `gate.gs`，把 `GATE_TABS` 改成自己的分頁 gid
+2. Project Settings → Script Properties 新增 `GATE_PASSWORD`（登入密碼，至少 12 個字）與 `GATE_BACKUP_KEY`（每日備份用的隨機字串，至少 32 個字）
+3. Deploy → New deployment → Web app，Execute as 選 Me、Who has access 選 Anyone
+4. 把網址填入 `src/index.html` 與 `api/main.py` 的 `GATE_URL`
+5. 備份 repo 的 Settings → Secrets and variables → Actions 新增 secret `GATE_BACKUP_KEY`，不要把登入密碼放到 GitHub
+
+更換登入密碼只改第 2 步；更換備份鑰匙要改第 2 步與第 5 步。
