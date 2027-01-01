@@ -160,7 +160,8 @@ VS Code Live Preview 開啟 `src/index.html`，或直接用瀏覽器開啟。
 - `assetItems()` / `bucketOf()` / `moveAsset()`：資產歸類。`DEFAULT_BOND` 只是初始猜測，以使用者點選為準。
 - 黃金交叉（`crossed` / `crossAt`）：最近 12 個月賺到的 ≥ 同期投入的，定義同 compound_interest_calculator。
 - 年齡由 `BIRTH`（只寫年月，repo 公開）推算，不寫死。
-- 退休金額隨通膨調整：`targetPlan` 記住設定的金額與月份，`targetRealTWD` 一律是換算後「現在的購買力」，其他地方只用它。改金額（`setTarget`）從當月重新起算；改通膨（`applyTargetRate`）先結算已調整的部分，只影響之後。預設的 3,000 萬是 `TARGET_MONTH`（2027-01）的購買力。
+- 退休金額隨通膨調整：`targetPlan` 記住設定的金額與月份，`targetRealTWD` 一律是換算後「現在的購買力」，其他地方只用它。改金額（`setTarget`）從當月重新起算；改通膨（`applyTargetRate`）先結算已調整的部分，只影響之後。預設的 3,000 萬是 `TARGET_MONTH`（2026-01）的購買力；存檔裡自己改過、但沒有月份的舊金額，一律視為 2027-01 設定。
+- 手機拖橫軸：`touch-action: none` 讓頁面不捲動；`onRangeChange` 重畫後捲回高度差，讓橫軸留在手指下；抓住圓點後自己依手指左右位置設定數值，因為起手偏直時 Chrome 會整段不理。
 - 使用者設定（目標年齡、金額與設定月份、通膨、兩桶年化與投入、歸類）存在 localStorage `retirePlan`，只在同一個瀏覽器與網址有效；預設值為 `PLAN_DEFAULT`。
 - 有資料來源抓取失敗時不顯示退休年齡與圖，避免用不完整的總資產估算。
 
@@ -209,6 +210,7 @@ Response header `X-Data-Source: cache | fresh` 標示資料來源。
 - [x] Finnhub 抓到的股價自動回寫今日快照（本機限定，不覆蓋手動填價）
 - [x] 退休目標與計畫可調（退休年齡、退休金額、通膨；股票／債券各自的年化與每月投入），設定記在瀏覽器，可恢復預設
 - [x] 退休金額每月自動隨通膨調整，並註明原本設定的金額與月份
+- [x] 手機拖橫軸時畫面不會上下捲動或跳動
 - [x] 股票／債券兩桶試算，點標的即可換桶
 - [x] 我的進展：這段時間多了多少（放進去／賺到）、下一站與預計月份；圖左邊是過去的實際紀錄、右邊是推估，可切換「最近／到退休」
 - [x] 資產歷史紀錄：Apps Script 每天寫入 `history` 分頁，網頁直接讀取

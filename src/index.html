@@ -158,7 +158,7 @@
     .knob .note { font-size: 0.84rem; color: var(--ink-3); }
     .knob .note span { white-space: nowrap; }
     @supports not (field-sizing: content) { .knob-val input { width: 7.5em; } }
-    input[type=range] { appearance: none; width: 100%; height: 28px; background: none; cursor: pointer; }
+    input[type=range] { appearance: none; width: 100%; height: 28px; background: none; cursor: pointer; touch-action: none; }   /* 手機拖橫軸時不捲動頁面 */
     input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
     input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
     input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--ridge); }
@@ -713,7 +713,7 @@
     // ── 試算設定：預設值、記憶（只存在這個瀏覽器）、還原 ──
     const PLAN_KEY     = 'retirePlan';
     const PLAN_DEFAULT = { targetAge: 45, targetReal: 30000000, inflation: 3.2, stockReturn: 8, bondReturn: 4, stockMonthly: 40000, bondMonthly: 40000 };
-    const TARGET_MONTH = '2027-01';   // 預設退休金額是哪個月的購買力
+    const TARGET_MONTH = '2026-01';   // 預設的 3,000 萬是哪個月的購買力
     const RATE_INPUTS  = { inflation: 'inputInflation', stockReturn: 'inputStockReturn', bondReturn: 'inputBondReturn' };
 
     // ── 退休金額隨通膨調整 ──
@@ -773,7 +773,7 @@
 
     function currentPlan() {
       return {
-        targetAge, targetReal: targetPlan.amount, targetMonth: targetPlan.month, targetBase: targetPlan.base, targetSince: targetPlan.since, stockMonthly: stockMonthlyTWD, bondMonthly: bondMonthlyTWD,
+        targetAge, targetReal: targetPlan.amount, target: targetPlan, stockMonthly: stockMonthlyTWD, bondMonthly: bondMonthlyTWD,
         ...Object.fromEntries(Object.entries(RATE_INPUTS).map(([k, id]) => [k, readInput(id, PLAN_DEFAULT[k])])),
         buckets: bucketChoice,
       };
@@ -786,10 +786,11 @@
       stockMonthlyTWD = pick('stockMonthly', notNegative);
       bondMonthlyTWD  = pick('bondMonthly',  notNegative);
       Object.entries(RATE_INPUTS).forEach(([k, id]) => { document.getElementById(id).value = pick(k); });
-      const positive  = v => Number.isFinite(v) && v > 0;
-      const month     = positive(plan?.targetReal) && validMonth(plan.targetMonth) ? plan.targetMonth : TARGET_MONTH;   // 舊的設定沒有月份，都是 2027 年 1 月存的
-      targetPlan      = positive(plan?.targetBase) && validMonth(plan.targetSince)
-        ? startTarget(pick('targetReal', positive), month, plan.targetBase, plan.targetSince) : startTarget(pick('targetReal', positive), month);
+      const positive  = v => Number.isFinite(v) && v > 0, saved = plan?.target;
+      const amount    = pick('targetReal', positive);
+      targetPlan      = positive(saved?.amount) && positive(saved.base) && validMonth(saved.month) && validMonth(saved.since)
+        ? startTarget(saved.amount, saved.month, saved.base, saved.since)
+        : startTarget(amount, amount === PLAN_DEFAULT.targetReal ? TARGET_MONTH : '2027-01');   // 沒有月份的舊設定：自己改過的金額都是 2027 年 1 月存的
       targetRealTWD   = targetToday(targetPlan);
       bucketChoice    = Object.fromEntries(Object.entries(plan?.buckets || {}).filter(([, v]) => v === 'stock' || v === 'bond'));
       syncForecastInputs();
@@ -851,6 +852,8 @@
     // 拉滑桿：金額滑桿的刻度固定為 TWD（canonical），比率直接寫回輸入框
     function onRangeChange(field, raw) {
       const v = parseFloat(raw);
+      const bar = document.getElementById('range' + field[0].toUpperCase() + field.slice(1));
+      const barTop = bar.getBoundingClientRect().top;
       if (field === 'targetReal')    setTarget(v);
       if (field === 'stockMonthly')  stockMonthlyTWD  = v;
       if (field === 'bondMonthly')   bondMonthlyTWD   = v;
@@ -861,7 +864,27 @@
       chartView = 'full';
       savePlan();
       renderOverview();
+      // 上面的文字換行或圖切換會改變高度，捲回差額，讓橫軸留在手指下
+      window.scrollBy({ top: bar.getBoundingClientRect().top - barTop, behavior: 'instant' });
     }
+
+    // 手機抓住圓點後只看手指的左右位置；起手偏直時，有些瀏覽器會整段不理
+    document.querySelectorAll('input[type=range]').forEach(bar => {
+      const half = 10, grab = 24;   // 圓點半徑、離圓點多近算抓住
+      let held = false;
+      const place = e => { const r = bar.getBoundingClientRect(); return (e.clientX - r.left - half) / (r.width - half * 2); };
+      bar.addEventListener('pointerdown', e => {
+        const at = (bar.value - bar.min) / (bar.max - bar.min);
+        held = e.pointerType === 'touch' && Math.abs(place(e) - at) * (bar.clientWidth - half * 2) <= grab;
+      });
+      bar.addEventListener('pointermove', e => {
+        if (!held) return;
+        const old = bar.value;
+        bar.value = +bar.min + place(e) * (bar.max - bar.min);
+        if (bar.value !== old) bar.dispatchEvent(new Event('input'));
+      });
+      ['pointerup', 'pointercancel'].forEach(type => bar.addEventListener(type, () => { held = false; }));
+    });
 
     // 輸入框 → 滑桿位置（超出滑桿範圍時停在端點，不影響實際數值）
     function syncRanges() {
