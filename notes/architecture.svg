@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 690" font-family="system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', sans-serif" role="img" aria-label="架構圖：網頁帶密碼找門房，門房用你的身分讀私人試算表">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5cf0ff"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5fe3a8"/></marker>
+    <marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#9aa1ab"/></marker>
+  </defs>
+  <style>
+    .box{fill:#1b1f25;stroke:#3a404a;stroke-width:1.5} .gate{fill:#10282d;stroke:#5cf0ff;stroke-width:2} .lock{fill:#2a2413;stroke:#ffd166;stroke-width:2}
+    .h{fill:#f4f5f7;font-size:21px;font-weight:600} .n{fill:#f4f5f7;font-size:19px;font-weight:600;text-anchor:middle} .s{fill:#b3bac4;font-size:14px;text-anchor:middle}
+    .l{font-size:15px;text-anchor:middle} .c{fill:#5cf0ff} .e{fill:#5fe3a8} .m{fill:#b3bac4} path.r{fill:none;stroke-width:2}
+  </style>
+  <rect width="1000" height="690" rx="14" fill="#0d0e12"/>
+
+  <text class="h" x="30" y="44">你打開網頁時</text>
+  <rect class="box" x="30" y="76" width="150" height="84" rx="10"/><text class="n" x="105" y="112">你</text><text class="s" x="105" y="138">手機或電腦</text>
+  <rect class="box" x="290" y="76" width="170" height="84" rx="10"/><text class="n" x="375" y="112">網頁</text><text class="s" x="375" y="138">GitHub Pages</text>
+  <rect class="gate" x="570" y="76" width="170" height="84" rx="10"/><text class="n" x="655" y="112">門房</text><text class="s" x="655" y="138">Apps Script：gate</text>
+  <rect class="lock" x="840" y="76" width="130" height="84" rx="10"/><text class="n" x="905" y="112">試算表</text><text class="s" x="905" y="138">私人，只有你</text>
+  <path class="r" d="M180 118H286" stroke="#9aa1ab" marker-end="url(#w)"/><text class="l m" x="233" y="106">輸入密碼</text>
+  <path class="r" d="M460 102H566" stroke="#5cf0ff" marker-end="url(#a)"/><text class="l c" x="513" y="90">① 密碼</text>
+  <path class="r" d="M740 102H836" stroke="#5cf0ff" marker-end="url(#a)"/><text class="l c" x="788" y="90">② 你的身分</text>
+  <path class="r" d="M840 138H744" stroke="#5fe3a8" stroke-dasharray="6 5" marker-end="url(#g)"/><text class="l e" x="792" y="160">資料</text>
+  <path class="r" d="M570 138H464" stroke="#5fe3a8" stroke-dasharray="6 5" marker-end="url(#g)"/><text class="l e" x="517" y="160">資料</text>
+  <rect class="box" x="290" y="216" width="170" height="68" rx="10"/><text class="n" x="375" y="246" style="font-size:17px">匯率、美股股價</text><text class="s" x="375" y="269">公開網站，不用密碼</text>
+  <path class="r" d="M375 216V164" stroke="#9aa1ab" marker-end="url(#w)"/>
+  <text class="s" x="655" y="246" style="font-size:15px;fill:#f4f5f7">密碼錯，就停在 ①，什麼都拿不到</text>
+
+  <path d="M30 318H970" stroke="#2b3038" stroke-width="1.5"/>
+  <text class="h" x="30" y="362">自動執行，不用你動手</text>
+
+  <rect class="box" x="30" y="390" width="230" height="72" rx="10"/><text class="n" x="145" y="421" style="font-size:17px">更新股價</text><text class="s" x="145" y="445">Apps Script，每 15 分鐘</text>
+  <path class="r" d="M260 426H836" stroke="#5fe3a8" marker-end="url(#g)"/><text class="l e" x="548" y="414">寫入 6187.TWO、IB01.L 的現價</text>
+  <rect class="box" x="30" y="484" width="230" height="72" rx="10"/><text class="n" x="145" y="515" style="font-size:17px">記錄總資產</text><text class="s" x="145" y="539">Apps Script，每天 8 點多</text>
+  <path class="r" d="M260 520H836" stroke="#5fe3a8" marker-end="url(#g)"/><text class="l e" x="548" y="508">寫入 history 分頁，圖左邊的歷史線就是它</text>
+  <rect class="lock" x="840" y="390" width="130" height="166" rx="10"/><text class="n" x="905" y="468">試算表</text><text class="s" x="905" y="494">同一份</text>
+
+  <rect class="box" x="30" y="590" width="230" height="72" rx="10"/><text class="n" x="145" y="621" style="font-size:17px">每日備份</text><text class="s" x="145" y="645">GitHub Actions，每天 8:30</text>
+  <path class="r" d="M260 626H426" stroke="#5cf0ff" marker-end="url(#a)"/><text class="l c" x="343" y="614">備份鑰匙</text>
+  <rect class="gate" x="430" y="590" width="170" height="72" rx="10"/><text class="n" x="515" y="621" style="font-size:17px">門房</text><text class="s" x="515" y="645">同一個</text>
+  <path class="r" d="M600 626H736" stroke="#5fe3a8" stroke-dasharray="6 5" marker-end="url(#g)"/><text class="l e" x="668" y="614">資料存檔</text>
+  <rect class="lock" x="740" y="590" width="230" height="72" rx="10"/><text class="n" x="855" y="621" style="font-size:17px">備份 repo</text><text class="s" x="855" y="645">GitHub 私人，每天一份</text>
+</svg>

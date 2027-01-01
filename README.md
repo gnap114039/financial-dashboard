@@ -13,6 +13,8 @@
 
 ## 技術架構
 
+白話版的架構圖與說明見 [notes/architecture.md](notes/architecture.md)。
+
 | 層 | 技術 |
 |---|---|
 | 前端 | 靜態 HTML + CSS + JavaScript（無框架） |

@@ -22,6 +22,8 @@
 
 ## 技術架構
 
+給使用者看的白話版（圖與表格）在 [notes/architecture.md](notes/architecture.md)；架構有變動時，該檔與 `notes/architecture.svg` 要一起更新。
+
 ```
 瀏覽器（Live Preview / GitHub Pages）
   ├── src/index.html        → 唯一前端頁面
@@ -113,7 +115,7 @@ financial_dashboard/
 │   ├── requirements.txt
 │   ├── main.py               → FastAPI endpoints
 │   └── snapshot.py           → 每日快照 CLI（不需 FastAPI / Docker，供 Actions 排程呼叫）
-├── notes/                    → 開發筆記與慣例（自 Claude memory 同步）
+├── notes/                    → 開發筆記與慣例（自 Claude memory 同步）；architecture.md 為白話架構說明
 └── src/
     ├── index.html             → 前端主頁面
     └── data/                  → 每日快照（private repo financial_dashboard_csv_backup 的 clone；主 repo 已 .gitignore）

@@ -4,6 +4,7 @@
 
 | 筆記 | 摘要 |
 |---|---|
+| [架構說明（白話版）](architecture.md) | 一張圖加表格：資料從哪裡來、密碼放哪裡、要改東西去哪裡、出問題怎麼查 |
 | [專案概觀](project_overview.md) | 退休資產追蹤，FastAPI + Google Sheets + GitHub Pages，設計優先簡單直覺 |
 | [Commit 檢查清單](feedback_commit_checklist.md) | 每次 commit 前先完成計算與呈現驗證，再更新 CLAUDE.md 和 SPEC.md |
 | [計算驗證規則](feedback_calc_verification.md) | 動到計算、數據或畫面，都要主動驗證數字與呈現目標，通過才更新文件、commit |
