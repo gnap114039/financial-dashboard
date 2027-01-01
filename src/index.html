@@ -34,7 +34,9 @@
     :focus-visible { outline: 2px solid var(--ridge); outline-offset: 2px; border-radius: 6px; }
 
     .band { padding: clamp(28px, 4vw, 52px) max(20px, calc((100vw - 1140px) / 2)); }
-    .band-hero { background: var(--hero); padding-top: 24px; }
+    .band-top  { padding-top: 24px; }
+    .band-plan { background: var(--hero); }   /* 圖上的文字描邊與圓點外框也用這個底色 */
+    .band-plan > .plan-head:first-child { margin-top: 0; }
 
     .green  { color: var(--up); }
     .yellow { color: var(--warn); }
@@ -108,6 +110,14 @@
       .tip-group { margin-top: 5px; padding-top: 2px; }
       .tip-row { margin-top: 2px; }
     }
+    .chart-tabs { display: flex; gap: 4px; }
+    .chart-tabs[hidden] { display: none; }
+    .recent .full-only { display: none; }
+    .progress-title { font-size: 1.5rem; font-weight: 600; line-height: 1.3; }
+    .progress-sub { color: var(--ink-2); margin-top: 4px; }
+    .progress-sub b { font-weight: 600; }
+    .progress-sub span { display: inline-block; }   /* 窄螢幕整句換行，不把「下一站」拆開 */
+    .progress-title:empty, .progress-sub:empty { display: none; }
     .hill-note { font-size: 0.84rem; color: var(--ink-3); margin-top: 6px; }
 
     .headline-tip { color: var(--ink-2); margin-top: 0.35rem; }
@@ -155,7 +165,7 @@
     input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--ridge); }
 
     /* ── 總資產 ── */
-    .total-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 32px; }
+    .total-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 32px; margin-top: clamp(28px, 4vw, 44px); }
     .total-row h2 { font-size: 1rem; font-weight: 500; color: var(--ink-2); }
     .total-row .value { font-size: clamp(2rem, 4.4vw, 3rem); font-weight: 600; line-height: 1.15; }
     .total-row .goal-note { color: var(--ink-2); }
@@ -318,7 +328,7 @@
     </div>
   </div>
 
-  <section class="band band-hero">
+  <section class="band band-top">
     <header>
       <h1>退休資產追蹤 <a aria-label="GitHub 專案頁面" href="https://github.com/gnap114039/financial-dashboard" target="_blank" rel="noopener"><svg height="20" width="20" viewBox="0 0 16 16" fill="currentColor" aria-label="GitHub"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></h1>
       <div class="header-side">
@@ -334,78 +344,6 @@
     <p class="headline-sub" id="headlineSub">&nbsp;</p>
     <p class="headline-tip" id="headlineTip"></p>
 
-    <div class="hill-wrap">
-      <svg id="hill" role="img" aria-label="退休資產成長路徑"></svg>
-      <div id="hillTip"></div>
-    </div>
-    <div class="legend">
-      <span><i style="background:var(--c-principal)"></i>自己放進去的（現有資產＋每月投入）</span>
-      <span><i style="background:var(--c-gain)"></i>之後賺到的</span>
-      <span><i class="dash" style="border-color:var(--chart-real)"></i>實際購買力</span>
-      <span><i class="dash" style="border-color:var(--goal)"></i><span>退休目標，照 4% 法則每月可領 <span id="ruleMonthly">—</span></span></span>
-    </div>
-    <p class="hill-note">色塊是帳戶上會看到的金額，橘色虛線是扣掉通膨、換算成今天的購買力。橘線碰到目標才算達標。</p>
-    <p class="hill-note" id="crossNote"></p>
-
-    <div class="plan-head"><h3>我的目標</h3><button type="button" class="text-btn" id="resetPlan" onclick="resetPlan()" hidden>恢復預設</button></div>
-    <div class="knobs knobs-3">
-      <div class="knob">
-        <label for="inputTargetAge">退休年齡</label>
-        <div class="knob-val"><input id="inputTargetAge" inputmode="numeric" autocomplete="off" value="45" oninput="onConfigChange('targetAge')" onchange="syncForecastInputs()"><span>歲</span></div>
-        <input type="range" id="rangeTargetAge" min="34" max="70" step="1" value="45" aria-label="退休年齡" oninput="onRangeChange('targetAge', this.value)">
-      </div>
-      <div class="knob">
-        <label for="inputTargetReal">退休金額</label>
-        <div class="knob-val"><input id="inputTargetReal" inputmode="decimal" autocomplete="off" value="30,000,000" oninput="onConfigChange('targetReal')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
-        <input type="range" id="rangeTargetReal" min="10000000" max="100000000" step="1000000" value="30000000" aria-label="退休金額" oninput="onRangeChange('targetReal', this.value)">
-        <p class="note">加上通膨，到 <span id="noteTargetAge">45</span> 歲時約 <span id="inflatedTarget">—</span></p>
-      </div>
-      <div class="knob">
-        <label for="inputInflation">通膨假設</label>
-        <div class="knob-val"><input id="inputInflation" inputmode="decimal" autocomplete="off" value="3.2" oninput="onConfigChange('inflation')" onchange="syncForecastInputs()"><span>%</span></div>
-        <input type="range" id="rangeInflation" min="0" max="8" step="0.1" value="3.2" aria-label="通膨假設" oninput="onRangeChange('inflation', this.value)">
-      </div>
-    </div>
-
-    <div class="plan-head"><h3>我的計畫：股票和債券分開算</h3></div>
-    <div class="buckets">
-      <div class="bucket">
-        <div class="bucket-head"><h4>股票</h4><span id="stockBucketSum">—</span></div>
-        <div class="knobs">
-          <div class="knob">
-            <label for="inputStockReturn">預估年化報酬率</label>
-            <div class="knob-val"><input id="inputStockReturn" inputmode="decimal" autocomplete="off" value="8" oninput="onConfigChange('stockReturn')" onchange="syncForecastInputs()"><span>%</span></div>
-            <input type="range" id="rangeStockReturn" min="0" max="15" step="0.5" value="8" aria-label="預估年化報酬率" oninput="onRangeChange('stockReturn', this.value)">
-          </div>
-          <div class="knob">
-            <label for="inputStockMonthly">每月投入</label>
-            <div class="knob-val"><input id="inputStockMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('stockMonthly')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
-            <input type="range" id="rangeStockMonthly" min="0" max="200000" step="5000" value="40000" aria-label="每月投入" oninput="onRangeChange('stockMonthly', this.value)">
-          </div>
-        </div>
-        <div class="chips" id="stockChips"></div>
-      </div>
-      <div class="bucket">
-        <div class="bucket-head"><h4>債券與現金</h4><span id="bondBucketSum">—</span></div>
-        <div class="knobs">
-          <div class="knob">
-            <label for="inputBondReturn">預估年化報酬率</label>
-            <div class="knob-val"><input id="inputBondReturn" inputmode="decimal" autocomplete="off" value="4" oninput="onConfigChange('bondReturn')" onchange="syncForecastInputs()"><span>%</span></div>
-            <input type="range" id="rangeBondReturn" min="0" max="10" step="0.25" value="4" aria-label="預估年化報酬率" oninput="onRangeChange('bondReturn', this.value)">
-          </div>
-          <div class="knob">
-            <label for="inputBondMonthly">每月投入</label>
-            <div class="knob-val"><input id="inputBondMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('bondMonthly')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
-            <input type="range" id="rangeBondMonthly" min="0" max="200000" step="5000" value="40000" aria-label="每月投入" oninput="onRangeChange('bondMonthly', this.value)">
-          </div>
-        </div>
-        <div class="chips" id="bondChips"></div>
-      </div>
-    </div>
-    <p class="hill-note">點一下標的，就會換到另一邊，改用那邊的年化計算。</p>
-  </section>
-
-  <section class="band">
     <div class="total-row">
       <div>
         <h2>目前總資產</h2>
@@ -483,6 +421,86 @@
     </div>
 
   </div>
+  </section>
+
+  <section class="band band-plan" id="planBand">
+    <div class="plan-head"><h3>我的進展</h3>
+      <div class="chart-tabs" id="chartTabs" hidden>
+        <button type="button" class="view-tab" data-view="recent" onclick="setChartView('recent')">最近</button>
+        <button type="button" class="view-tab" data-view="full"   onclick="setChartView('full')">到退休</button>
+      </div>
+    </div>
+    <p class="progress-title" id="progressTitle"></p>
+    <p class="progress-sub" id="progressSub"></p>
+    <div class="hill-wrap">
+      <svg id="hill" role="img" aria-label="退休資產成長路徑"></svg>
+      <div id="hillTip"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--c-principal)"></i>放進去的（投入本金、存款、勞退提繳）</span>
+      <span><i style="background:var(--c-gain)"></i>賺到的</span>
+      <span class="full-only"><i class="dash" style="border-color:var(--chart-real)"></i>實際購買力</span>
+      <span class="full-only"><i class="dash" style="border-color:var(--goal)"></i><span>退休目標，照 4% 法則每月可領 <span id="ruleMonthly">—</span></span></span>
+    </div>
+    <p class="hill-note" id="hillNote"></p>
+    <p class="hill-note full-only" id="crossNote"></p>
+
+    <div class="plan-head"><h3>我的目標</h3><button type="button" class="text-btn" id="resetPlan" onclick="resetPlan()" hidden>恢復預設</button></div>
+    <div class="knobs knobs-3">
+      <div class="knob">
+        <label for="inputTargetAge">退休年齡</label>
+        <div class="knob-val"><input id="inputTargetAge" inputmode="numeric" autocomplete="off" value="45" oninput="onConfigChange('targetAge')" onchange="syncForecastInputs()"><span>歲</span></div>
+        <input type="range" id="rangeTargetAge" min="34" max="70" step="1" value="45" aria-label="退休年齡" oninput="onRangeChange('targetAge', this.value)">
+      </div>
+      <div class="knob">
+        <label for="inputTargetReal">退休金額</label>
+        <div class="knob-val"><input id="inputTargetReal" inputmode="decimal" autocomplete="off" value="30,000,000" oninput="onConfigChange('targetReal')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+        <input type="range" id="rangeTargetReal" min="10000000" max="100000000" step="1000000" value="30000000" aria-label="退休金額" oninput="onRangeChange('targetReal', this.value)">
+        <p class="note">加上通膨，到 <span id="noteTargetAge">45</span> 歲時約 <span id="inflatedTarget">—</span></p>
+      </div>
+      <div class="knob">
+        <label for="inputInflation">通膨假設</label>
+        <div class="knob-val"><input id="inputInflation" inputmode="decimal" autocomplete="off" value="3.2" oninput="onConfigChange('inflation')" onchange="syncForecastInputs()"><span>%</span></div>
+        <input type="range" id="rangeInflation" min="0" max="8" step="0.1" value="3.2" aria-label="通膨假設" oninput="onRangeChange('inflation', this.value)">
+      </div>
+    </div>
+
+    <div class="plan-head"><h3>我的計畫：股票和債券分開算</h3></div>
+    <div class="buckets">
+      <div class="bucket">
+        <div class="bucket-head"><h4>股票</h4><span id="stockBucketSum">—</span></div>
+        <div class="knobs">
+          <div class="knob">
+            <label for="inputStockReturn">預估年化報酬率</label>
+            <div class="knob-val"><input id="inputStockReturn" inputmode="decimal" autocomplete="off" value="8" oninput="onConfigChange('stockReturn')" onchange="syncForecastInputs()"><span>%</span></div>
+            <input type="range" id="rangeStockReturn" min="0" max="15" step="0.5" value="8" aria-label="預估年化報酬率" oninput="onRangeChange('stockReturn', this.value)">
+          </div>
+          <div class="knob">
+            <label for="inputStockMonthly">每月投入</label>
+            <div class="knob-val"><input id="inputStockMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('stockMonthly')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+            <input type="range" id="rangeStockMonthly" min="0" max="200000" step="5000" value="40000" aria-label="每月投入" oninput="onRangeChange('stockMonthly', this.value)">
+          </div>
+        </div>
+        <div class="chips" id="stockChips"></div>
+      </div>
+      <div class="bucket">
+        <div class="bucket-head"><h4>債券與現金</h4><span id="bondBucketSum">—</span></div>
+        <div class="knobs">
+          <div class="knob">
+            <label for="inputBondReturn">預估年化報酬率</label>
+            <div class="knob-val"><input id="inputBondReturn" inputmode="decimal" autocomplete="off" value="4" oninput="onConfigChange('bondReturn')" onchange="syncForecastInputs()"><span>%</span></div>
+            <input type="range" id="rangeBondReturn" min="0" max="10" step="0.25" value="4" aria-label="預估年化報酬率" oninput="onRangeChange('bondReturn', this.value)">
+          </div>
+          <div class="knob">
+            <label for="inputBondMonthly">每月投入</label>
+            <div class="knob-val"><input id="inputBondMonthly" inputmode="decimal" autocomplete="off" value="40,000" oninput="onConfigChange('bondMonthly')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
+            <input type="range" id="rangeBondMonthly" min="0" max="200000" step="5000" value="40000" aria-label="每月投入" oninput="onRangeChange('bondMonthly', this.value)">
+          </div>
+        </div>
+        <div class="chips" id="bondChips"></div>
+      </div>
+    </div>
+    <p class="hill-note">點一下標的，就會換到另一邊，改用那邊的年化計算。</p>
 
     <footer>僅供個人使用</footer>
   </section>
@@ -529,6 +547,7 @@
     const STOCK_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF/pub?gid=756201628&single=true&output=csv';
     const BANK_SHEET_URL  = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF/pub?gid=983098033&single=true&output=csv';
     const LABOR_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF/pub?gid=889457991&single=true&output=csv';
+    const HISTORY_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6oDlhxWgtYn3IVCV1-ewP6kMsULRuVJPXiAYLMV_dXVXRbH8VGI7LzM6wtXqXX9EJTxQgFKqb0BlF/pub?gid=574569272&single=true&output=csv';   // 每月一列的資產紀錄，由 Apps Script 每天更新
     const LABOR_CACHE_KEY = 'laborPensionCache';
 
     // 本地日期 YYYY-MM-DD（避免 toISOString 的 UTC 造成午夜後 off-by-one）
@@ -584,6 +603,23 @@
       }
     }
 
+    // 過去每月一列：日期、各幣別「總資產 XXX」與「投入 XXX」（原幣金額）。今天以後的列不用，今天以即時資料為準
+    async function fetchHistory() {
+      const r = await fetch(HISTORY_SHEET_URL, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error('無法取得過去的紀錄');
+      return parseHistory(await r.text());
+    }
+
+    function parseHistory(text) {
+      const today = localDate();
+      return parseCSV(text, '0').map(row => {
+        const [, y, m, d] = (row['日期'] || '').match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/) || [];
+        const amounts = prefix => Object.fromEntries(Object.keys(row).filter(k => k.startsWith(prefix)).map(k => [k.slice(prefix.length).trim(), parseAmount(row[k])]));
+        return { date: y ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '', total: amounts('總資產'), put: amounts('投入') };
+      }).filter(p => Number.isFinite(Date.parse(p.date)) && p.date < today && [...Object.values(p.total), ...Object.values(p.put)].every(Number.isFinite))
+        .sort((a, b) => a.date < b.date ? -1 : 1);
+    }
+
     function parseLaborCSV(text) {
       const rows = parseCSV(text, '0');
       if (!rows.length) return [];
@@ -634,7 +670,8 @@
         laborList.appendChild(totEl);
       }
 
-      laborTWD = grandTotal;
+      laborTWD    = grandTotal;
+      laborPutTWD = totalPrincipal;
       document.getElementById('accLaborTotal').textContent = fmtD(grandTotal);
       document.getElementById('laborAccItem').style.display = '';
       const sourceTag = source === 'cache' ? `本機快取 · ${date}` : `已從 Google Sheets 更新 · ${date}`;
@@ -700,6 +737,7 @@
       const next = bucketOf(key) === 'stock' ? 'bond' : 'stock';
       if (next === defaultBucket(key)) delete bucketChoice[key];
       else bucketChoice[key] = next;
+      chartView = 'full';   // 改了計畫就看整段，才看得到變化（以下各處相同）
       savePlan();
       renderOverview();
       document.querySelector(`.chip[data-key="${CSS.escape(key)}"]`)?.focus();
@@ -749,6 +787,7 @@
     function resetPlan() {
       try { localStorage.removeItem(PLAN_KEY); } catch { /* 同上 */ }
       applyPlan(null);
+      chartView = 'full';
       renderOverview();
     }
 
@@ -757,6 +796,7 @@
       stockMonthlyTWD = need.stock;
       bondMonthlyTWD  = need.bond;
       syncForecastInputs();
+      chartView = 'full';
       savePlan();
       renderOverview();
     }
@@ -772,6 +812,7 @@
         if (validTargetAge(v)) targetAge = v;   // 打到一半或超出範圍時先不套用，離開欄位會還原
       }
       syncRanges();
+      chartView = 'full';
       savePlan();
       renderOverview();
     }
@@ -785,6 +826,7 @@
       if (field === 'targetAge')     targetAge        = v;
       if (RATE_INPUTS[field])        document.getElementById(RATE_INPUTS[field]).value = v;
       syncForecastInputs();
+      chartView = 'full';
       savePlan();
       renderOverview();
     }
@@ -808,6 +850,9 @@
     let stockTWD           = 0;
     let stockCostTWD       = 0;
     let laborTWD           = 0;
+    let laborPutTWD        = 0;      // 勞退提繳本金（不含收益）
+    let historyRows        = [];     // 過去的資產紀錄（原幣）
+    let historyFailed      = false;
     let bankState          = null;   // 保留來源資料供切幣別時重繪（不重打網路）
     let laborState         = null;
     let fxRates            = {};
@@ -929,7 +974,8 @@
     // 不再平衡：各桶依自己的報酬長大，占比會隨時間改變，所以不能把兩個年化直接平均。
     const MAX_MONTHS = 600;   // 50 年內達不到視為無法達標
 
-    function buildProjection(stock, bond, C) {
+    // put：到今天為止真正放進去的錢；沒給時以現有資產為起點。只影響「放進去／賺到」的拆分，不影響資產金額
+    function buildProjection(stock, bond, C, put = stock + bond) {
       const monthly = r => Math.pow((1 + r) / (1 + C.inflation), 1 / 12) - 1;
       const iS = monthly(C.stockReturn), iB = monthly(C.bondReturn);
       const growth  = (i, m) => Math.pow(1 + i, m);
@@ -941,13 +987,15 @@
       // 帳面（名目）＝ 實質 × 累積通膨。每月投入維持今日購買力，故名目投入逐月隨通膨增加
       const inflate = m => Math.pow(1 + C.inflation, m / 12);
       const q       = inflate(1);
-      const paidAt  = m => stock + bond + (C.stockMonthly + C.bondMonthly) * (Math.abs(q - 1) < 1e-9 ? m : q * (Math.pow(q, m) - 1) / (q - 1));
+      const paidAt  = m => put + (C.stockMonthly + C.bondMonthly) * (Math.abs(q - 1) < 1e-9 ? m : q * (Math.pow(q, m) - 1) / (q - 1));
 
       // 最早達標的月數；50 年內未達標回 Infinity
-      const monthsTo = target => {
-        for (let m = 0; m <= MAX_MONTHS; m++) if (realAt(m) >= target - 1e-6) return m;
+      const firstMonth = (f, target) => {
+        for (let m = 0; m <= MAX_MONTHS; m++) if (f(m) >= target - 1e-6) return m;
         return Infinity;
       };
+      const monthsTo     = target => firstMonth(realAt, target);      // 今日購買力，退休目標用
+      const bookMonthsTo = target => firstMonth(nominalAt, target);   // 帳面金額，下一站用
 
       // 反推：m 個月內達標每月需投入多少，維持目前股債投入比例（都沒投入時各半）。
       // 各自進位到百元，顯示的金額就是套用的金額。
@@ -973,7 +1021,7 @@
         for (let m = 12; m <= MAX_MONTHS; m++) if (crossed(m)) return m;
         return Infinity;
       };
-      return { stockAt, bondAt, realAt, paidAt, inflate, nominalAt, monthsTo, needed, crossed, crossAt };
+      return { stockAt, bondAt, realAt, paidAt, inflate, nominalAt, monthsTo, bookMonthsTo, needed, crossed, crossAt };
     }
 
     // 4% 法則：每年提領資產的 4%，換算成每月可領
@@ -989,7 +1037,8 @@
       const inflatedTarget = C.targetReal * Math.pow(1 + C.inflation, C.targetMonths / 12);
       const items = assetItems();
       const sumOf = bucket => items.filter(a => bucketOf(a.key) === bucket).reduce((t, a) => t + a.twd, 0);
-      const P     = buildProjection(sumOf('stock'), sumOf('bond'), C);
+      const put   = principalUSD ? principalUSD * (fxRates['USD'] || 0) + bankCashTWD + laborPutTWD : total;   // 沒有本金資料就分不出獲利，全部算放進去的
+      const P     = buildProjection(sumOf('stock'), sumOf('bond'), C, put);
 
       // 進度與退休年齡皆以「實質（今日購買力）」為準，量同一個目標 targetReal（消除進度條與退休年齡的 frame 矛盾）
       const progress  = C.targetReal > 0 ? Math.min(total / C.targetReal * 100, 100) : 0;
@@ -1007,7 +1056,9 @@
       const failed = Object.keys(FEED_NAMES).filter(id => feedStatus[id]?.type === 'err').map(id => FEED_NAMES[id]);
       renderHeadline(total, C, estMonths, reachable, failed);
       renderNeeded(failed.length ? 0 : total, C, P, estMonths);
-      renderHill(failed.length ? 0 : total, C, P, estMonths, reachable);
+      const past = pastPoints();
+      renderProgress(failed.length ? 0 : total, P, past);
+      renderHill(failed.length ? 0 : total, C, P, past, estMonths, reachable);
       renderBuckets(items, total);
       renderComposition(total, C.targetReal);
     }
@@ -1083,24 +1134,100 @@
       });
     }
 
-    // ── 成長路徑圖 ──
-    // 色塊 = 帳面金額（靛：自己放進去的，綠：賺到的）；琥珀虛線 = 實際購買力；青虛線 = 退休目標（今日購買力）。
-    // 達標以琥珀虛線碰到目標線為準，與 monthsTo 同一條公式。
-    let drawHill = null;
+    // ── 過去的紀錄 ──
+    const DAYS_PER_MONTH = 365.25 / 12;
+    const RECENT_MONTHS  = 24;   // 「最近」最多往回看兩年
 
-    function renderHill(total, C, P, estMonths, reachable) {
+    // 每筆紀錄換成 TWD，m = 距今幾個月（負數）。
+    // 過去和現在都用今天的匯率，兩者的差才會剛好是「放進去」加「賺到」，不會混進匯率漲跌。
+    function pastPoints() {
+      if (!principalUSD) return [];   // 現在沒有本金資料，無法和過去比較
+      const toTWD  = amounts => Object.entries(amounts).reduce((sum, [cur, v]) => sum + (v ? v * (cur === 'TWD' ? 1 : fxRates[cur]) : 0), 0);
+      const points = historyRows.map(p => ({ date: p.date, m: (Date.parse(p.date) - Date.parse(localDate())) / 864e5 / DAYS_PER_MONTH, total: toTWD(p.total), put: toTWD(p.put) }));
+      return points.every(p => p.total > 0 && Number.isFinite(p.put)) ? points : [];   // 缺匯率時整段不畫，不畫錯的
+    }
+
+    // 下一個整數關卡：台幣每 100 萬，其他幣別取最接近 100 萬台幣的 1、2、5 整數
+    function nextStop(total) {
+      const unit = toDisplayNum(1e6), size = 10 ** Math.floor(Math.log10(unit));
+      const step = [1, 2, 5, 10].map(k => k * size).reduce((a, b) => Math.abs(Math.log(b / unit)) < Math.abs(Math.log(a / unit)) ? b : a);
+      return fromDisplayNum((Math.floor(toDisplayNum(total) / step + 1e-9) + 1) * step);
+    }
+
+    const monthLabel = m => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + m); return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`; };
+    // 先進位到顯示位數再相減，畫面上拆開的項目才會剛好等於總數
+    const snapTWD = twd => { const unit = 10 ** (CURRENCY_DECIMALS[displayCurrency] ?? 2); return fromDisplayNum(Math.round(toDisplayNum(twd) * unit) / unit); };
+
+    // 進展：這段時間多了多少、其中放進去和賺到各多少，以及下一站
+    function renderProgress(total, P, past) {
+      const title = document.getElementById('progressTitle'), sub = document.getElementById('progressSub');
+      title.textContent = sub.textContent = '';
+      if (!total) return;
+
+      const first = past.find(p => p.m >= -RECENT_MONTHS);
+      if (first) {
+        const grew   = snapTWD(total) - snapTWD(first.total);
+        const put    = snapTWD(P.paidAt(0)) - snapTWD(first.put);
+        const earned = grew - put;
+        const zero   = v => Math.abs(toDisplayNum(v)) < 0.005;
+        const span   = Math.round(-first.m);
+        if (!zero(grew) || !zero(put)) {
+          title.textContent = (span ? fmtMonths(span) : '最近') + (zero(grew) ? '沒有增減' : `${grew > 0 ? '多了' : '少了'} ${fmtD(Math.abs(grew))}`);
+          const gain = document.createElement('b');
+          gain.className   = earned < 0 ? 'red' : 'green';
+          gain.textContent = `${earned < 0 ? '投資減少' : '賺到'} ${fmtD(Math.abs(earned))}`;
+          sub.append(`${put < 0 ? '領出' : '放進去'} ${fmtD(Math.abs(put))}，`, gain, '。');
+        }
+      }
+      const stop = nextStop(total), m = P.bookMonthsTo(stop), next = document.createElement('span');
+      next.textContent = `下一站 ${fmtShort(stop)}` + (m === Infinity ? '。' : `，照現在的步調大約 ${monthLabel(m)}到。`);
+      sub.append(next);
+    }
+
+    // ── 成長路徑圖 ──
+    // 左邊實色 = 過去的實際紀錄；右邊淡色虛線 = 照下面的設定推估。「現在」是 m = 0，過去的 m 是負數。
+    // 色塊 = 帳面金額（靛：放進去的，綠：賺到的）；琥珀虛線 = 實際購買力；青虛線 = 退休目標（今日購買力）。
+    // 達標以琥珀虛線碰到目標線為準，與 monthsTo 同一條公式。
+    let drawHill  = null;
+    let chartView = 'recent';   // recent：過去到未來一年；full：過去到退休。最近兩年沒有紀錄時一律 full
+
+    function setChartView(view) { chartView = view; renderOverview(); }
+
+    function renderHill(total, C, P, past, estMonths, reachable) {
       const svg = document.getElementById('hill');
       const tip = document.getElementById('hillTip');
       hideHillTip();
+      const latest = past.filter(p => p.m >= -RECENT_MONTHS);
+      const recent = total > 0 && latest.length > 0 && chartView === 'recent';
       svg.style.display = total ? '' : 'none';
-      const crossNote = document.getElementById('crossNote');
-      crossNote.textContent = '';
+      document.getElementById('planBand').classList.toggle('recent', recent);
+      document.getElementById('chartTabs').hidden = !total || !latest.length;
+      document.querySelectorAll('#chartTabs .view-tab').forEach(btn => {
+        const on = (btn.dataset.view === 'recent') === recent;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on);
+      });
+      const crossNote = document.getElementById('crossNote'), hillNote = document.getElementById('hillNote');
+      crossNote.textContent = hillNote.textContent = '';
       if (!total) { svg.innerHTML = ''; drawHill = null; return; }
 
-      const end  = Math.ceil(Math.max(reachable ? estMonths : C.targetMonths + 120, C.targetMonths, 24) * 1.1);
-      const yMax = Math.max(C.targetReal, P.nominalAt(end), P.realAt(end), total) * 1.06;
+      // 過去的點，最後接上現在
+      const points = [...(recent ? latest : past), { m: 0, total, put: P.paidAt(0) }];
+      const start  = points[0].m;
+      const end    = recent ? 12 : Math.ceil(Math.max(reachable ? estMonths : C.targetMonths + 120, C.targetMonths, 24) * 1.1);
+      const pastAt = (m, key) => {
+        const k = Math.max(points.findIndex(p => p.m >= m), 1), a = points[k - 1], b = points[k];
+        return b ? a[key] + (b[key] - a[key]) * (m - a.m) / (b.m - a.m) : a[key];
+      };
+      const book = m => m < 0 ? pastAt(m, 'total') : P.nominalAt(m);
+      const real = m => m < 0 ? book(m) : P.realAt(m);
+      const paid = m => Math.min(m < 0 ? pastAt(m, 'put') : P.paidAt(m), book(m));   // 虧損時，色塊不超過帳面金額
+      const stop = nextStop(total), stopAt = P.bookMonthsTo(stop);
+      const yMax = Math.max(recent ? (stopAt <= end ? stop : 0) : C.targetReal, P.nominalAt(end), P.realAt(end), ...points.map(p => p.total)) * (recent ? 1.03 : 1.06);
 
-      const monthLabel = m => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + m); return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月`; };
+      hillNote.textContent = (past.length ? '實色是過去的實際紀錄，淡色虛線是照下面的設定推估。' : historyFailed ? '過去的紀錄這次沒抓到，先從今天開始畫。淡色虛線是照下面的設定推估。' : '淡色虛線是照下面的設定推估。')
+        + (recent ? '過去的金額也用今天的匯率換算，所以看到的是資產本身的變化，不是匯率漲跌。'
+                  : '色塊是帳戶上會看到的金額，橘色虛線是扣掉通膨、換算成今天的購買力，橘線碰到目標才算達標。');
       const cross    = P.crossAt();
       const crossAge = fmtMonths(C.ageMonths + cross, true);
       crossNote.textContent = C.stockMonthly + C.bondMonthly <= 0 ? '沒有每月投入，所以不標黃金交叉。'
@@ -1111,93 +1238,133 @@
         const W = svg.clientWidth, H = svg.clientHeight;
         if (!W) return;
         hideHillTip();
-        const base = H - 28, top = 30;
-        const x = m => m / end * W;
+        const base = H - 28, top = recent ? 46 : 30;
+        const x = m => (m - start) / (end - start) * W;
         const y = v => base - Math.max(v, 0) / yMax * (base - top);
-        const months = Array.from({ length: 81 }, (_, k) => k / 80 * end);
-        const line = f => months.map(m => `${x(m).toFixed(1)},${y(f(m)).toFixed(1)}`).join(' L');
-        const area = f => `M0,${base} L${line(f)} L${W},${base} Z`;
+        const nowX   = x(0);
+        const future = Array.from({ length: 81 }, (_, k) => k / 80 * end);
+        const before = points.map(p => p.m);
+        const line = (f, ms) => ms.map(m => `${x(m).toFixed(1)},${y(f(m)).toFixed(1)}`).join(' L');
+        const area = (f, ms) => `M${x(ms[0]).toFixed(1)},${base} L${line(f, ms)} L${x(ms.at(-1)).toFixed(1)},${base} Z`;
         const text = (tx, ty, str, cls = '', anchor = 'start') => `<text x="${tx}" y="${ty}" class="${cls}" text-anchor="${anchor}">${str}</text>`;
         const dot  = (m, f, color, r = 4.5) => `<circle cx="${x(m)}" cy="${y(f(m))}" r="${r}" fill="var(--${color})" stroke="var(--hero)" stroke-width="2"/>`;
-        const paid = m => Math.min(P.paidAt(m), P.nominalAt(m));   // 報酬為負時，色塊不超過帳面金額
+        const ring = (cx, cy, r, w) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--ink)" stroke="var(--goal)" stroke-width="${w}"/>`;
+        const atX  = (f, px) => y(f(start + Math.min(Math.max(px / W, 0), 1) * (end - start)));   // 供標籤避開曲線
 
-        // 年齡刻度：取不擠的最小年距
-        const perYear = W / end * 12;
-        const step = [1, 2, 3, 5, 10].find(n => n * perYear >= 58) || 20;
-        let ticks = '';
-        for (let age = Math.ceil(C.ageMonths / 12); (age * 12 - C.ageMonths) <= end; age++) {
-          const tx = x(age * 12 - C.ageMonths);
-          if (age % step === 0 && tx > 20 && tx < W - 24) ticks += text(tx, H - 6, `${age} 歲`, 'axis', 'middle');
-        }
+        let ticks = '', marks = '';
+        if (recent) {
+          // 月份刻度：每月 1 日的位置，取不擠的最小間隔
+          const now  = new Date(), today = Date.parse(localDate());
+          const step = [1, 2, 3, 6].find(n => n * W / (end - start) >= 62) || 12;
+          for (let k = Math.floor(start) - 1; k <= end + 1; k++) {
+            const first = new Date(Date.UTC(now.getFullYear(), now.getMonth() + k, 1)), mo = first.getUTCMonth();
+            const tx    = x((first - today) / 864e5 / DAYS_PER_MONTH);
+            if (mo % step === 0 && tx > 26 && tx < W - 26) ticks += text(tx, H - 6, `${first.getUTCFullYear()}/${mo + 1}`, 'axis', 'middle');
+          }
+          // 起點：和「現在」擠在一起時改放進色塊裡
+          const [yy, mm] = points[0].date.split('-');
+          const roomy  = nowX > 230;
+          const firstY = roomy ? Math.min(y(book(start)), atX(book, 150)) - 12 : y(paid(start)) + 22;
+          marks += `<line x1="${nowX}" x2="${nowX}" y1="${y(total)}" y2="${base}" stroke="var(--ink)" stroke-opacity="0.45"/>`
+            + text(nowX, Math.min(y(total), atX(book, nowX - 48), atX(book, nowX + 48)) - 14, `現在 ${fmtShort(total)}`, 'strong halo', 'middle')
+            + text(roomy ? 0 : 4, firstY, `${roomy ? `${yy} 年 ${+mm} 月` : `${yy}/${+mm}`} ${fmtShort(points[0].total)}`, 'strong');
+          if (stopAt <= end) {
+            const sx = x(stopAt), label = `下一站 ${fmtShort(stop)}` + (W >= 560 ? `，約 ${monthLabel(stopAt)}` : ''), w = W >= 560 ? 235 : 118;
+            const left = Math.min(Math.max(sx - w / 2, nowX + 58), W - w);
+            marks += `<line x1="${nowX}" x2="${W}" y1="${y(stop)}" y2="${y(stop)}" stroke="var(--goal)" stroke-width="2" stroke-dasharray="3 6"/>`
+              + ring(sx, y(stop), 7, 4) + text(left + w / 2, Math.min(y(stop), atX(book, left + w)) - 16, label, 'strong', 'middle');
+          }
+        } else {
+          // 年齡刻度：取不擠的最小年距
+          const perYear = W / (end - start) * 12;
+          const step = [1, 2, 3, 5, 10].find(n => n * perYear >= 58) || 20;
+          for (let age = Math.ceil((C.ageMonths + start) / 12); (age * 12 - C.ageMonths) <= end; age++) {
+            const tx = x(age * 12 - C.ageMonths);
+            if (age % step === 0 && tx > 20 && tx < W - 24) ticks += text(tx, H - 6, `${age} 歲`, 'axis', 'middle');
+          }
 
-        const goalY = y(C.targetReal);
-        const atX   = (f, px) => y(f(Math.min(Math.max(px / W, 0), 1) * end));   // 供標籤避開曲線
-        const goalW = W >= 560 ? 215 : 95;                                        // 目標文字大約的寬度
-        const belowY = Math.max(goalY + 20, y(total) + 21);
-        const goalBelow = atX(P.nominalAt, goalW) < goalY - 1 && belowY + 4 < base;   // 曲線會穿過目標文字時，改放到線下
-        let marks = `<line x1="0" x2="${W}" y1="${goalY}" y2="${goalY}" stroke="var(--goal)" stroke-width="2" stroke-dasharray="3 6"/>`
-          + text(0, goalBelow ? belowY : goalY - 10, `目標 ${fmtShort(C.targetReal)}` + (W >= 560 ? `，每月可領 ${fmtShort(ruleIncome(C.targetReal))}` : ''));
+          const goalY = y(C.targetReal);
+          const goalW = W >= 560 ? 215 : 95;                                        // 目標文字大約的寬度
+          const belowY = Math.max(goalY + 20, y(total) + 21);
+          const goalBelow = atX(book, goalW) < goalY - 1 && belowY + 4 < base;      // 曲線會穿過目標文字時，改放到線下
+          marks += `<line x1="0" x2="${W}" y1="${goalY}" y2="${goalY}" stroke="var(--goal)" stroke-width="2" stroke-dasharray="3 6"/>`
+            + text(0, goalBelow ? belowY : goalY - 10, `目標 ${fmtShort(C.targetReal)}` + (W >= 560 ? `，每月可領 ${fmtShort(ruleIncome(C.targetReal))}` : ''));
 
-        if (cross <= end) {
-          const cx = x(cross), left = cx > W - 185 && cx > 180;   // 右邊放不下、左邊放得下才換邊
-          marks += `<line x1="${cx}" x2="${cx}" y1="4" y2="${base}" stroke="var(--chart-top)" stroke-width="1.5" stroke-dasharray="3 4"/>`
-            + dot(cross, P.nominalAt, 'chart-top') + text(cx + (left ? -8 : 8), 15, `${W < 320 ? '' : '★ '}${crossAge}黃金交叉`, 'cross', left ? 'end' : 'start');
+          if (cross <= end) {
+            const cx = x(cross), left = cx > W - 185 && cx > 180;   // 右邊放不下、左邊放得下才換邊
+            marks += `<line x1="${cx}" x2="${cx}" y1="4" y2="${base}" stroke="var(--chart-top)" stroke-width="1.5" stroke-dasharray="3 4"/>`
+              + dot(cross, book, 'chart-top') + text(cx + (left ? -8 : 8), 15, `${W < 320 ? '' : '★ '}${crossAge}黃金交叉`, 'cross', left ? 'end' : 'start');
+          }
+          if (C.targetMonths > 0) {
+            const m = C.targetMonths, tx = x(m), flip = tx < 190, side = flip ? 1 : -1;
+            // 帳面標籤放在曲線上方、購買力放在兩條線下方，並避開目標線
+            const far = tx + side * 165;
+            let bookY = Math.min(y(book(m)), atX(book, far)) - 13;
+            let realY = Math.max(y(real(m)), y(paid(m)), atX(real, far), atX(paid, far)) + 22;
+            if (Math.abs(bookY - 5 - goalY) < 18) bookY = goalY - 28;
+            if (Math.abs(realY - 5 - goalY) < 18) realY = goalY + 28;
+            realY = Math.min(realY, base - 8);
+            marks += `<line x1="${tx}" x2="${tx}" y1="${y(book(m))}" y2="${base}" stroke="var(--ink)" stroke-opacity="0.4"/>`
+              + dot(m, book, 'chart-top') + dot(m, real, 'chart-real')
+              + text(tx + side * 10, bookY, `${C.targetAge} 歲帳面 ${fmtShort(P.nominalAt(m))}`, 'strong halo', flip ? 'start' : 'end')
+              + text(tx + side * 10, realY, `購買力 ${fmtShort(P.realAt(m))}`, 'strong', flip ? 'start' : 'end');
+          }
+          if (reachable && estMonths > 0) {
+            const ex = x(estMonths);
+            const right = Math.min(Math.max(ex + 58, (goalBelow ? 95 : goalW) + 120), W);   // 太靠左時讓開左側文字
+            const edge  = atX(book, right);
+            const estY  = edge > goalY - 42 && edge < goalY - 6 ? edge - 12 : goalY - 18;    // 曲線會穿過文字時往上移
+            const dotX  = x(C.targetMonths);                                                 // 目標年齡的圓點落在文字左端時，改用短標籤讓開
+            const short = C.targetMonths > 0 && dotX > right - 124 && dotX < right - 88 && Math.abs(y(book(C.targetMonths)) - estY + 5) < 18;
+            marks += ring(ex, goalY, 8, 4) + text(right, estY, fmtMonths(C.ageMonths + estMonths, true) + (short ? '' : '達標'), 'strong', 'end');
+          }
+          let nowY = Math.min(y(total), atX(book, nowX), atX(book, nowX + 105)) - 14;
+          if (nowY > goalY - 30 && nowY < goalY + 16) nowY = goalY - 30;   // 靠近目標線時移到目標文字上方
+          if (past.length) marks += `<line x1="${nowX}" x2="${nowX}" y1="${y(total)}" y2="${base}" stroke="var(--ink)" stroke-opacity="0.45"/>`;
+          marks += text(nowX, nowY, `現在 ${fmtShort(total)}`, 'strong');
         }
-        if (C.targetMonths > 0) {
-          const m = C.targetMonths, tx = x(m), flip = tx < 190, side = flip ? 1 : -1;
-          // 帳面標籤放在曲線上方、購買力放在兩條線下方，並避開目標線
-          const far = tx + side * 165;
-          let bookY = Math.min(y(P.nominalAt(m)), atX(P.nominalAt, far)) - 13;
-          let realY = Math.max(y(P.realAt(m)), y(paid(m)), atX(P.realAt, far), atX(paid, far)) + 22;
-          if (Math.abs(bookY - 5 - goalY) < 18) bookY = goalY - 28;
-          if (Math.abs(realY - 5 - goalY) < 18) realY = goalY + 28;
-          realY = Math.min(realY, base - 8);
-          marks += `<line x1="${tx}" x2="${tx}" y1="${y(P.nominalAt(m))}" y2="${base}" stroke="var(--ink)" stroke-opacity="0.4"/>`
-            + dot(m, P.nominalAt, 'chart-top') + dot(m, P.realAt, 'chart-real')
-            + text(tx + side * 10, bookY, `${C.targetAge} 歲帳面 ${fmtShort(P.nominalAt(m))}`, 'strong halo', flip ? 'start' : 'end')
-            + text(tx + side * 10, realY, `購買力 ${fmtShort(P.realAt(m))}`, 'strong', flip ? 'start' : 'end');
-        }
-        if (reachable && estMonths > 0) {
-          const ex = x(estMonths);
-          const right = Math.min(Math.max(ex + 58, (goalBelow ? 95 : goalW) + 120), W);   // 太靠左時讓開左側文字
-          const edge  = atX(P.nominalAt, right);
-          const estY  = edge > goalY - 42 && edge < goalY - 6 ? edge - 12 : goalY - 18;    // 曲線會穿過文字時往上移
-          const dotX  = x(C.targetMonths);                                                 // 目標年齡的圓點落在文字左端時，改用短標籤讓開
-          const short = C.targetMonths > 0 && dotX > right - 124 && dotX < right - 88 && Math.abs(y(P.nominalAt(C.targetMonths)) - estY + 5) < 18;
-          marks += `<circle cx="${ex}" cy="${goalY}" r="8" fill="var(--ink)" stroke="var(--goal)" stroke-width="4"/>`
-            + text(right, estY, fmtMonths(C.ageMonths + estMonths, true) + (short ? '' : '達標'), 'strong', 'end');
-        }
-        let nowY = Math.min(y(total), atX(P.nominalAt, 105)) - 14;
-        if (nowY > goalY - 30 && nowY < goalY + 16) nowY = goalY - 30;   // 靠近目標線時移到目標文字上方
-        marks += `<circle cx="5" cy="${y(total)}" r="5" fill="var(--ink)"/>` + text(0, nowY, `現在 ${fmtShort(total)}`, 'strong');
+        marks += `<circle cx="${Math.max(nowX, 5)}" cy="${y(total)}" r="5" fill="var(--ink)"/>`;
 
-        const fade = (id, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--${c})"/><stop offset="1" stop-color="var(--${c}-end)"/></linearGradient>`;
-        const curve = (f, color, extra = '') => `<path d="M${line(f)}" fill="none" stroke="var(--${color})" stroke-width="2.5" stroke-linejoin="round" ${extra}/>`;
+        const fade = (id, c) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${base}"><stop offset="0" stop-color="var(--${c})"/><stop offset="1" stop-color="var(--${c}-end)"/></linearGradient>`;
+        const fill  = ms => `<path d="${area(book, ms)}" fill="url(#hillBack)"/><path d="${area(paid, ms)}" fill="url(#hillFront)"/>`;
+        const curve = (f, ms, color, extra = '') => `<path d="M${line(f, ms)}" fill="none" stroke="var(--${color})" stroke-width="2.5" stroke-linejoin="round" ${extra}/>`;
+        const guess = 'stroke-dasharray="1 5.5" stroke-linecap="round"';
         svg.innerHTML = `<defs>${fade('hillBack', 'hill-back')}${fade('hillFront', 'hill-front')}</defs>`
-          + `<path d="${area(P.nominalAt)}" fill="url(#hillBack)"/><path d="${area(paid)}" fill="url(#hillFront)"/>`
-          + curve(paid, 'chart-paid') + curve(P.nominalAt, 'chart-top') + curve(P.realAt, 'chart-real', 'stroke-dasharray="7 5"')
+          + `<g opacity="0.45">${fill(future)}</g>` + (past.length ? fill(before) + curve(paid, before, 'chart-paid') + curve(book, before, 'chart-top') : '')
+          + curve(paid, future, 'chart-paid', guess) + curve(book, future, 'chart-top', guess) + (recent ? '' : curve(real, future, 'chart-real', 'stroke-dasharray="7 5"'))
           + ticks + marks + '<g id="hillCursor"></g>';
 
-        // 滑過提示：每月一格，金額都是完整數字。
-        // 先各自進位到顯示位數再相減，畫面上「放進去＋賺到」「股票＋債券」才會剛好等於帳面。
-        const unit  = 10 ** (CURRENCY_DECIMALS[displayCurrency] ?? 2);
-        const snap  = twd => fromDisplayNum(Math.round(toDisplayNum(twd) * unit) / unit);
+        // 量出標籤實際大小：超出圖就推回來，撞在一起就上下錯開（排前面的不動）
+        const placed = [];
+        svg.querySelectorAll('text:not(.axis)').forEach(el => {
+          const b  = el.getBBox(), dx = Math.max(-b.x, 0) + Math.min(W - b.x - b.width, 0), bx = b.x + dx;
+          const ok = dy => b.y + dy > -4 && b.y + dy + b.height < base
+            && placed.every(p => bx > p.x + p.w || p.x > bx + b.width || b.y + dy + b.height < p.y + 4 || p.y + p.h < b.y + dy + 4);
+          const dy = [0, -18, 18, -36, 36, -54, 54].find(ok) ?? 0;
+          if (dx || dy) { el.setAttribute('transform', `translate(${dx} ${dy})`); el.classList.add('halo'); }
+          placed.push({ x: bx, y: b.y + dy, w: b.width, h: b.height });
+        });
+
+        // 滑過提示：未來每月一格；過去停在有紀錄的日子，只列實際紀錄過的金額
         const row   = (name, value, mark = '') => `<div class="tip-row"><span><i ${mark}></i>${name}</span><b>${value}</b></div>`;
-        const fill  = color => `style="background:var(--${color})"`;
+        const swatch   = color => `style="background:var(--${color})"`;
         const lineMark = (color, cls = '') => `class="stroke ${cls}" style="border-color:var(--${color})"`;
         const showAt = e => {
           const box  = svg.getBoundingClientRect();
-          const m    = Math.min(Math.max(Math.round((e.clientX - box.left) / W * end), 0), end);
-          const cx   = x(m), book = snap(P.nominalAt(m)), put = snap(P.paidAt(m)), stock = snap(P.stockAt(m) * P.inflate(m));
+          const at   = start + Math.min(Math.max((e.clientX - box.left) / W, 0), 1) * (end - start);
+          const rec  = at < 0 ? points.reduce((a, b) => Math.abs(b.m - at) <= Math.abs(a.m - at) ? b : a) : null;
+          const m    = rec ? rec.m : Math.round(at);
+          const cx   = x(m), all = snapTWD(rec ? rec.total : P.nominalAt(m)), put = snapTWD(rec ? rec.put : P.paidAt(m)), stock = snapTWD(P.stockAt(m) * P.inflate(m));
           document.getElementById('hillCursor').innerHTML =
             `<line x1="${cx}" x2="${cx}" y1="${top - 20}" y2="${base}" stroke="var(--ink-3)" stroke-width="1.2" stroke-dasharray="3 3"/>`
-            + dot(m, paid, 'chart-paid') + dot(m, P.realAt, 'chart-real') + dot(m, P.nominalAt, 'chart-top', 5);
-          tip.innerHTML = `<div class="tip-title">${fmtMonths(C.ageMonths + m, true)}${P.crossed(m) ? '<em>黃金交叉</em>' : ''}<span>${m ? monthLabel(m) : '現在'}</span>`
-            + `</div>`
-            + `<div class="tip-group">` + row('帳面總資產', fmtD(book), lineMark('chart-top')) + row('自己放進去的', fmtD(put), fill('c-principal'))
-            + row('賺到的', `${fmtD(book - put)} (${(book > 0 ? (book - put) / book * 100 : 0).toFixed(1)}%)`, fill('c-gain')) + `</div>`
-            + `<div class="tip-group">` + row('股票', fmtD(stock)) + row('債券與現金', fmtD(book - stock)) + `</div>`
-            + `<div class="tip-group">` + row('實際購買力', fmtD(P.realAt(m)), lineMark('chart-real', 'dashed')) + row('4% 法則每月可領', fmtD(ruleIncome(P.realAt(m)))) + `</div>`;
+            + dot(m, paid, 'chart-paid') + (m < 0 || recent ? '' : dot(m, real, 'chart-real')) + dot(m, book, 'chart-top', 5);
+          const [yy, mm, dd] = m < 0 ? rec.date.split('-').map(Number) : [];
+          tip.innerHTML = (m < 0 ? `<div class="tip-title">${yy} 年 ${mm} 月 ${dd} 日<span>實際紀錄</span></div>`
+              : `<div class="tip-title">${fmtMonths(C.ageMonths + m, true)}${P.crossed(m) ? '<em>黃金交叉</em>' : ''}<span>${m ? `${monthLabel(m)}推估` : '現在'}</span></div>`)
+            + `<div class="tip-group">` + row('帳面總資產', fmtD(all), lineMark('chart-top')) + row('放進去的', fmtD(put), swatch('c-principal'))
+            + row('賺到的', `${fmtD(all - put)} (${(all > 0 ? (all - put) / all * 100 : 0).toFixed(1)}%)`, swatch('c-gain')) + `</div>`
+            + (m < 0 ? '' : `<div class="tip-group">` + row('股票', fmtD(stock)) + row('債券與現金', fmtD(all - stock)) + `</div>`
+            + `<div class="tip-group">` + row('實際購買力', fmtD(P.realAt(m)), lineMark('chart-real', 'dashed')) + row('4% 法則每月可領', fmtD(ruleIncome(P.realAt(m)))) + `</div>`);
           tip.classList.add('visible');
           const px = e.clientX - box.left, w = tip.offsetWidth, h = tip.offsetHeight;
           let left = px + 16 + w <= W ? px + 16 : Math.max(px - 16 - w, 0);
@@ -1215,8 +1382,10 @@
         svg.onpointermove  = svg.onpointerdown = showAt;
         svg.onpointerleave = svg.onpointercancel = hideHillTip;
         svg.onpointerup    = e => { if (e.pointerType !== 'mouse') hideHillTip(); };   // 手指放開就消失
-        svg.setAttribute('aria-label', `資產成長路徑：現在 ${fmtD(total)}，${C.targetAge} 歲時帳面約 ${fmtShort(P.nominalAt(C.targetMonths))}，實際購買力約 ${fmtShort(P.realAt(C.targetMonths))}，${cross <= end ? `${crossAge}黃金交叉，` : ''}`
-          + (reachable ? `${fmtMonths(C.ageMonths + estMonths, true)}達到目標 ${fmtD(C.targetReal)}` : `50 年內未達目標 ${fmtD(C.targetReal)}`));
+        svg.setAttribute('aria-label', (past.length ? `資產走勢：${points[0].date} 是 ${fmtD(points[0].total)}，` : '資產走勢：') + `現在 ${fmtD(total)}，` + (recent
+          ? `推估一年後帳面約 ${fmtShort(P.nominalAt(end))}`
+          : `${C.targetAge} 歲時帳面約 ${fmtShort(P.nominalAt(C.targetMonths))}，實際購買力約 ${fmtShort(P.realAt(C.targetMonths))}，${cross <= end ? `${crossAge}黃金交叉，` : ''}`
+            + (reachable ? `${fmtMonths(C.ageMonths + estMonths, true)}達到目標 ${fmtD(C.targetReal)}` : `50 年內未達目標 ${fmtD(C.targetReal)}`)));
       };
       drawHill();
     }
@@ -1460,7 +1629,7 @@
     // 同時抓所有需要即時股價的持倉（Current Price 為空或 '-'），回傳 { 代號: 價格 }。
     // 單檔失敗記為 null，不影響其他檔，由 renderStockAccordion 改用成本價並計入失敗數。
     const isOpenHolding  = row => !['cash', 'principal'].includes(row['Ticker'].toLowerCase()) && parseFloat(row['Total Share']) > 0;
-    const hasManualPrice = row => { const v = row['Current Price']?.trim(); return !!v && v !== '-'; };
+    const hasManualPrice = row => { const v = row['Current Price']?.trim(); return !!v && Number.isFinite(parseAmount(v)); };   // '-'、公式還在算的 'Loading...'、'#N/A' 都算沒有現價
     async function fetchQuotes(rows) {
       const tickers = rows.filter(r => isOpenHolding(r) && !hasManualPrice(r)).map(r => r['Ticker']);
       return Object.fromEntries(await Promise.all(tickers.map(async t => [t, await fetchStockPrice(t).catch(() => null)])));
@@ -1860,6 +2029,8 @@
       stockCostTWD = 0;
       laborTWD    = 0;
       fxRates     = {};
+      laborPutTWD = principalUSD = 0;
+      historyRows = [];
       bankState = laborState = stockViewData = null;   // 清掉上次資料，否則某來源這次抓失敗後，切幣別會把舊資料放回來並蓋掉失敗提示
       renderInvestmentReturn();
 
@@ -1871,7 +2042,7 @@
       setStatus('laborStatus', '讀取勞退資料…', '');
 
       // 匯率與三張表同時下載；換算與繪製一律等匯率到齊（await fxReady）才開始。
-      const fxReady = ensureFxRates(['USD', 'EUR', 'JPY', 'MYR']);   // 失敗回 false，不會 reject
+      const fxReady = ensureFxRates(Object.keys(CURRENCY_NAMES));   // 失敗回 false，不會 reject
 
       await Promise.all([
         fxReady,   // 三張表都立刻失敗時，仍要等匯率到齊才組幣別選單
@@ -1902,6 +2073,11 @@
             renderLaborAccordion(rows, source, date);
           })
           .catch(e => setStatus('laborStatus', e.message, 'err')),
+
+        // 過去的紀錄只影響圖左邊那段，抓不到不算資料不完整
+        fetchHistory()
+          .then(rows => { historyRows = rows; historyFailed = false; })
+          .catch(e => { historyFailed = true; console.warn('過去的紀錄：', e.message); }),
       ]);
 
       // 幣別下拉與顯示幣別自癒：與各 feed 成敗解耦，依「所有已載入匯率」組成（TWD 永遠可選）

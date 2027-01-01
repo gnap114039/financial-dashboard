@@ -10,7 +10,7 @@
 
 只要動到計算、數據或畫面呈現，順序固定如下，前一步沒通過就不往下走：
 
-1. **驗證數字**：由試算表原始資料獨立重算、新舊版比對、試算用逐月模擬、異常情境（虧損、缺 PRINCIPAL、抓不到股價、單一來源失敗、重新整理失敗、缺匯率），含所有幣別。
+1. **驗證數字**：由試算表原始資料獨立重算、新舊版比對、試算用逐月模擬、異常情境（虧損、缺 PRINCIPAL、抓不到股價、現價不是數字（`Loading...`）、單一來源失敗、重新整理失敗、缺匯率），含所有幣別。
 2. **驗證呈現目標**：標籤與說明文字的意思和背後公式一致、拆開的項目加總等於總數、帳面與今日購買力沒有混用、逐條對照使用者的需求、桌機／手機／極端設定實際截圖、公開網址的密碼頁仍有效。
 3. 驗證後又改了程式，整套重跑；驗證的必須是最終版。
 4. 全部通過才更新 CLAUDE.md、SPEC.md、`notes/`，並回報核對數量與任何疑慮。
@@ -45,7 +45,21 @@ FastAPI（Docker）
 
 ### 前端載入流程
 
-`loadAll()` 同時下載匯率與三張表，股票表一到就用 `fetchQuotes()` 同時抓所有持倉股價；換算與繪製一律等匯率到齊（`fxReady`）才開始，所以回來的先後順序不影響結果。每次載入先清空 `bankState` / `laborState` / `stockViewData`，避免某來源抓取失敗後，切幣別時把舊資料放回來並蓋掉失敗提示。載入中不重算總覽。
+`loadAll()` 同時下載匯率、三張表與 `history` 分頁，股票表一到就用 `fetchQuotes()` 同時抓所有持倉股價；換算與繪製一律等匯率到齊（`fxReady`）才開始，所以回來的先後順序不影響結果。每次載入先清空 `bankState` / `laborState` / `stockViewData`，避免某來源抓取失敗後，切幣別時把舊資料放回來並蓋掉失敗提示。載入中不重算總覽。`history` 抓不到只影響圖左邊那段，不算資料不完整。
+
+現價欄不是數字（`-`、公式還在算的 `Loading...`、`#N/A`）一律當作沒有現價：先試 Finnhub，再不行用成本計算並顯示警告。
+
+### 資產歷史紀錄（`history` 分頁）
+
+圖左邊「過去的線」讀 Google Sheets 的 `history` 分頁，與 `src/data` 的每日快照無關，網頁不讀快照。
+
+- **誰寫入**：綁在試算表上的 Apps Script（`history.gs`），`historyDaily()` 每天 08:00–09:00（台北）讀股票、銀行、勞退三個分頁，加總後更新當月那一列；換月自動新增一列。任何數字讀不到就報錯不寫入，隔天再試。
+- **欄位**：`日期`、各幣別的 `總資產 XXX` 與 `投入 XXX`，**一律存原幣**。過去與現在都由前端用今天的匯率換算，差額才會剛好等於「放進去」加「賺到」；若存當天匯率換算後的台幣，匯差會被誤算成投入。
+- **投入**＝PRINCIPAL＋銀行存款＋勞退提繳本金（銀行利息與雇主提繳無法分開，算在投入）。
+- **與其他腳本共用專案**：同一專案的 `Code.gs`（`updatePrices`）只寫股價那幾格，`history.gs` 只寫 `history` 分頁、函式一律以 `history` 開頭，避免撞名。`appsscript.json` 有手動列出 `oauthScopes`，新增用到新權限的程式時要一併加上（目前為 spreadsheets、script.external_request、script.scriptapp）。
+- **用 gid 找分頁**：可以改名、換順序，不可刪掉重建。
+- **腳本備份**在 `src/data/history/history_setup.gs`（含個人金額，只能放 private repo）。分頁若遺失：用 `src/data` 的快照重算各月，貼回腳本執行 `historySetup()`，再更新 `HISTORY_SHEET_URL` 的 gid。
+- 2026 年 8、9 月沒有快照，圖上直接連線。
 
 ### 每日快照（GitHub Actions）
 
@@ -57,7 +71,7 @@ FastAPI（Docker）
 - 本機要拿到這些快照：執行 `./backup_data.sh`（先 pull 遠端快照，同日重複時以遠端為準，再推本機快照）
 - 本機手動補跑：`DATA_DIR=src/data python api/snapshot.py`（需 Python 3.10+ 與 `api/requirements.txt`）
 
-快照用途：之後的資產變化統計 / 成長趨勢圖。
+快照用途：備份每日完整明細；`history` 分頁遺失時可用來重算。網頁不讀快照。
 
 ---
 
@@ -87,7 +101,8 @@ financial_dashboard/
         ├── .github/workflows/snapshot.yml → 每日 08:30 排程抓快照並 commit
         ├── bank/              → bank_YYYY-MM-DD.csv
         ├── stock/             → stock_YYYY-MM-DD.csv
-        └── pension/           → pension_YYYY-MM-DD.csv
+        ├── pension/           → pension_YYYY-MM-DD.csv
+        └── history/           → history_setup.gs（`history` 分頁的 Apps Script 備份）
 ```
 
 ---
@@ -115,8 +130,9 @@ VS Code Live Preview 開啟 `src/index.html`，或直接用瀏覽器開啟。
 | 股票 | `gid=756201628` |
 | 銀行現金 | `gid=983098033` |
 | 勞工退休金 | `gid=889457991` |
+| 資產歷史紀錄 | `gid=574569272`（Apps Script 寫入，只有前端讀取） |
 
-後端 `api/main.py` 以 `FEEDS` 註冊表（feed → gid + 快照目錄）+ `sheet_url(gid)` 組出 URL；前端 `src/index.html` 則有對應的 `STOCK_SHEET_URL` / `BANK_SHEET_URL` / `LABOR_SHEET_URL` 常數。
+後端 `api/main.py` 以 `FEEDS` 註冊表（feed → gid + 快照目錄）+ `sheet_url(gid)` 組出 URL；前端 `src/index.html` 則有對應的 `STOCK_SHEET_URL` / `BANK_SHEET_URL` / `LABOR_SHEET_URL` / `HISTORY_SHEET_URL` 常數。
 
 後端設定可由環境變數覆寫（預設維持現值）：`SHEET_DOC_ID`、`DATA_DIR`（預設 `/app/data`）、`TZ_NAME`（預設 `Asia/Taipei`）、`FETCH_TIMEOUT`、`STOCK_GID` / `BANK_GID` / `PENSION_GID`。
 
@@ -126,9 +142,9 @@ VS Code Live Preview 開啟 `src/index.html`，或直接用瀏覽器開啟。
 2. **手動數字** → 直接在 Sheets 填入現價。
 3. **Apps Script + Yahoo Finance 自動填** → 給 Finnhub / GOOGLEFINANCE 抓不到的標的（上櫃 TPEx 股如 `6187.TWO`、LSE 股如 `IB01.L`）。
 
-> **為何需要第 3 種**：Finnhub 免費方案不含上櫃 / LSE；GOOGLEFINANCE 對上櫃（TPEx）覆蓋零散，常回 `#N/A`。
+> **為何需要第 3 種**：Finnhub 免費方案不含上櫃 / LSE；GOOGLEFINANCE 對上櫃（TPEx）覆蓋零散，常回 `#N/A`；重新計算時公開 CSV 會短暫變成 `Loading...`，所以 IB01.L 也在 2027-01-01 從公式改為由腳本寫入數字。**`Current Price` 不要用 GOOGLEFINANCE 公式。**
 >
-> **Apps Script 機制**：綁在 Google Sheets 上（擴充功能 → Apps Script），時間觸發每 15 分鐘執行 `updatePrices()`。它以 gid `756201628` 定位股票分頁、用標題名找 `Ticker` / `Current Price` 欄、用代號值找列，呼叫 Yahoo `query1.finance.yahoo.com/v8/finance/chart/<symbol>` 取 `regularMarketPrice` 寫回 `Current Price`。代號清單在腳本的 `SYMBOLS` 陣列（目前 `['6187.TWO']`）。需授權 `script.external_request` scope。Yahoo 為非官方 API，偶有格式 / 限速風險，TPEx 官方 API 為穩定備援。
+> **Apps Script 機制**：綁在 Google Sheets 上（擴充功能 → Apps Script），時間觸發每 15 分鐘執行 `updatePrices()`。它以 gid `756201628` 定位股票分頁、用標題名找 `Ticker` / `Current Price` 欄、用代號值找列，呼叫 Yahoo `query1.finance.yahoo.com/v8/finance/chart/<symbol>` 取 `regularMarketPrice` 寫回 `Current Price`。代號清單在腳本的 `SYMBOLS` 陣列（目前 `['6187.TWO', 'IB01.L']`）。需授權 `script.external_request` scope。Yahoo 為非官方 API，偶有格式 / 限速風險，TPEx 官方 API 為穩定備援。
 >
 > 此腳本存在 Google Sheets 端，**不在本 repo**。前端對第 2、3 種一視同仁當「已有現價」處理，不會再打 Finnhub。
 
@@ -138,7 +154,9 @@ VS Code Live Preview 開啟 `src/index.html`，或直接用瀏覽器開啟。
 
 模型與公式見 [notes/retirement-projection-model.md](notes/retirement-projection-model.md)，重點：
 
-- `buildProjection(stock, bond, C)` 是唯一的試算來源：股票、債券與現金兩桶各自的年化與每月投入，分開成長後相加，不再平衡；全程以今日購買力計算，帳面 = 實質 × 累積通膨。
+- `buildProjection(stock, bond, C, put)` 是唯一的試算來源：股票、債券與現金兩桶各自的年化與每月投入，分開成長後相加，不再平衡；全程以今日購買力計算，帳面 = 實質 × 累積通膨。`put` 是到今天為止真正放進去的錢，只影響「放進去／賺到」的拆分。
+- 圖（`renderHill`）：現在是 m = 0，左邊實色是 `pastPoints()` 的實際紀錄，右邊淡色虛線是推估。`chartView` 分「最近」（過去兩年到未來一年）與「到退休」，改任何設定自動切到「到退休」；最近兩年沒有紀錄時只有「到退休」。標籤畫完後量實際大小，撞到才錯開。
+- `renderProgress` 的進展句與提示卡都用 `snapTWD` 先進位再相減，拆開的項目才會剛好等於總數。`nextStop`（下一站）是帳面金額的整數關卡，台幣每 100 萬。
 - `assetItems()` / `bucketOf()` / `moveAsset()`：資產歸類。`DEFAULT_BOND` 只是初始猜測，以使用者點選為準。
 - 黃金交叉（`crossed` / `crossAt`）：最近 12 個月賺到的 ≥ 同期投入的，定義同 compound_interest_calculator。
 - 年齡由 `BIRTH`（只寫年月，repo 公開）推算，不寫死。
@@ -190,6 +208,8 @@ Response header `X-Data-Source: cache | fresh` 標示資料來源。
 - [x] Finnhub 抓到的股價自動回寫今日快照（本機限定，不覆蓋手動填價）
 - [x] 退休目標與計畫可調（退休年齡、退休金額、通膨；股票／債券各自的年化與每月投入），設定記在瀏覽器，可恢復預設
 - [x] 股票／債券兩桶試算，點標的即可換桶
+- [x] 我的進展：這段時間多了多少（放進去／賺到）、下一站與預計月份；圖左邊是過去的實際紀錄、右邊是推估，可切換「最近／到退休」
+- [x] 資產歷史紀錄：Apps Script 每天寫入 `history` 分頁，網頁直接讀取
 - [x] 資產成長圖（自製 SVG）：放進去的／賺到的、實際購買力虛線、退休目標（4% 法則）線、黃金交叉線、滑過顯示每月明細（手機按住顯示、放開消失）
 - [x] 投資報酬明細（投入本金、利息股息與已清倉價差、目前持倉的價差、總收益），收在股票 / ETF 內
 - [x] Google Sheets 資料來源
@@ -208,4 +228,3 @@ Response header `X-Data-Source: cache | fresh` 標示資料來源。
 ## 待開發
 
 - [ ] 每月花費統計分頁
-- [ ] 資產歷史走勢圖（利用每日快照資料；現有的成長圖是未來試算，不是歷史）
