@@ -457,6 +457,7 @@
         <div class="knob-val"><input id="inputTargetReal" inputmode="decimal" autocomplete="off" value="30,000,000" oninput="onConfigChange('targetReal')" onchange="syncForecastInputs()"><span class="cur-unit">TWD</span></div>
         <input type="range" id="rangeTargetReal" min="10000000" max="100000000" step="1000000" value="30000000" aria-label="退休金額" oninput="onRangeChange('targetReal', this.value)">
         <p class="note">加上通膨，到 <span id="noteTargetAge">45</span> 歲時約 <span id="inflatedTarget">—</span></p>
+        <p class="note" id="targetNote" hidden></p>
       </div>
       <div class="knob">
         <label for="inputInflation">通膨假設</label>
@@ -712,7 +713,31 @@
     // ── 試算設定：預設值、記憶（只存在這個瀏覽器）、還原 ──
     const PLAN_KEY     = 'retirePlan';
     const PLAN_DEFAULT = { targetAge: 45, targetReal: 30000000, inflation: 3.2, stockReturn: 8, bondReturn: 4, stockMonthly: 40000, bondMonthly: 40000 };
+    const TARGET_MONTH = '2027-01';   // 預設退休金額是哪個月的購買力
     const RATE_INPUTS  = { inflation: 'inputInflation', stockReturn: 'inputStockReturn', bondReturn: 'inputBondReturn' };
+
+    // ── 退休金額隨通膨調整 ──
+    // 設定的金額是「當月的購買力」，之後每個月換算成現在的錢：base × (1 + rate)^(經過月數 ÷ 12)，取到整萬。
+    // amount、month：使用者設定的金額與月份；base、since、rate：計算的起點。
+    // 改金額 → 從這個月重新起算。改通膨 → 先把已調整的部分結算進 base，新的通膨只影響之後。
+    let targetPlan = null;
+    const thisMonth   = () => localDate().slice(0, 7);
+    const validMonth  = v => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+    const monthsSince = ym => { const [y, m] = ym.split('-').map(Number), d = new Date(); return Math.max((d.getFullYear() - y) * 12 + d.getMonth() + 1 - m, 0); };
+    const inflationNow = () => readInput('inputInflation', PLAN_DEFAULT.inflation) / 100;
+    const startTarget = (amount, month, base = amount, since = month) => ({ amount, month, base, since, rate: inflationNow() });
+    const grownTarget = t => t.base * Math.pow(1 + t.rate, monthsSince(t.since) / 12);
+    const targetToday = t => { const v = grownTarget(t); return v === t.amount ? v : Math.round(v / 1e4) * 1e4 || v; };
+
+    function setTarget(amount) {
+      if (Math.abs(amount - targetRealTWD) < 1) return;   // 沒有真的改到金額，不重新起算
+      targetPlan    = startTarget(amount, thisMonth());
+      targetRealTWD = amount;
+    }
+    function applyTargetRate() {
+      if (inflationNow() !== targetPlan.rate) targetPlan = { ...targetPlan, base: grownTarget(targetPlan), since: thisMonth(), rate: inflationNow() };
+      targetRealTWD = targetToday(targetPlan);
+    }
 
     // ── 資產分桶：每個標的用股票或債券的年化 ──
     // 這裡只是第一次看到時的預設；使用者點選後記在 bucketChoice，以使用者的選擇為準。
@@ -748,7 +773,7 @@
 
     function currentPlan() {
       return {
-        targetAge, targetReal: targetRealTWD, stockMonthly: stockMonthlyTWD, bondMonthly: bondMonthlyTWD,
+        targetAge, targetReal: targetPlan.amount, targetMonth: targetPlan.month, targetBase: targetPlan.base, targetSince: targetPlan.since, stockMonthly: stockMonthlyTWD, bondMonthly: bondMonthlyTWD,
         ...Object.fromEntries(Object.entries(RATE_INPUTS).map(([k, id]) => [k, readInput(id, PLAN_DEFAULT[k])])),
         buckets: bucketChoice,
       };
@@ -758,10 +783,14 @@
       const pick = (key, ok = Number.isFinite) => ok(plan?.[key]) ? plan[key] : PLAN_DEFAULT[key];
       const notNegative = v => Number.isFinite(v) && v >= 0;
       targetAge       = Math.max(pick('targetAge', validTargetAge), minTargetAge());
-      targetRealTWD   = pick('targetReal', v => Number.isFinite(v) && v > 0);
       stockMonthlyTWD = pick('stockMonthly', notNegative);
       bondMonthlyTWD  = pick('bondMonthly',  notNegative);
       Object.entries(RATE_INPUTS).forEach(([k, id]) => { document.getElementById(id).value = pick(k); });
+      const positive  = v => Number.isFinite(v) && v > 0;
+      const month     = positive(plan?.targetReal) && validMonth(plan.targetMonth) ? plan.targetMonth : TARGET_MONTH;   // 舊的設定沒有月份，都是 2027 年 1 月存的
+      targetPlan      = positive(plan?.targetBase) && validMonth(plan.targetSince)
+        ? startTarget(pick('targetReal', positive), month, plan.targetBase, plan.targetSince) : startTarget(pick('targetReal', positive), month);
+      targetRealTWD   = targetToday(targetPlan);
       bucketChoice    = Object.fromEntries(Object.entries(plan?.buckets || {}).filter(([, v]) => v === 'stock' || v === 'bond'));
       syncForecastInputs();
       showResetPlan();
@@ -770,7 +799,8 @@
     function showResetPlan() {
       const plan = currentPlan();
       document.getElementById('resetPlan').hidden = !Object.keys(bucketChoice).length
-        && Object.keys(PLAN_DEFAULT).every(k => plan[k] === PLAN_DEFAULT[k]);
+        && Object.keys(PLAN_DEFAULT).every(k => plan[k] === PLAN_DEFAULT[k])
+        && targetRealTWD === targetToday(startTarget(PLAN_DEFAULT.targetReal, TARGET_MONTH));
     }
 
     function savePlan() {
@@ -804,7 +834,8 @@
     // field 指定被編輯的欄位，只把那一欄從顯示幣別換回 TWD 存回 canonical（避免跨欄捨入漂移）。
     // 不改寫輸入框（避免游標跳動）；通膨/報酬率無 field，直接重算。
     function onConfigChange(field) {
-      if (field === 'targetReal')    targetRealTWD    = fromDisplayNum(readInput('inputTargetReal',    toDisplayNum(targetRealTWD)));
+      if (field === 'targetReal')    setTarget(fromDisplayNum(readInput('inputTargetReal', toDisplayNum(targetRealTWD))));
+      if (field === 'inflation')     applyTargetRate();
       if (field === 'stockMonthly')  stockMonthlyTWD  = fromDisplayNum(readInput('inputStockMonthly', toDisplayNum(stockMonthlyTWD)));
       if (field === 'bondMonthly')   bondMonthlyTWD   = fromDisplayNum(readInput('inputBondMonthly',  toDisplayNum(bondMonthlyTWD)));
       if (field === 'targetAge') {
@@ -820,11 +851,12 @@
     // 拉滑桿：金額滑桿的刻度固定為 TWD（canonical），比率直接寫回輸入框
     function onRangeChange(field, raw) {
       const v = parseFloat(raw);
-      if (field === 'targetReal')    targetRealTWD    = v;
+      if (field === 'targetReal')    setTarget(v);
       if (field === 'stockMonthly')  stockMonthlyTWD  = v;
       if (field === 'bondMonthly')   bondMonthlyTWD   = v;
       if (field === 'targetAge')     targetAge        = v;
       if (RATE_INPUTS[field])        document.getElementById(RATE_INPUTS[field]).value = v;
+      if (field === 'inflation')     applyTargetRate();
       syncForecastInputs();
       chartView = 'full';
       savePlan();
@@ -861,7 +893,7 @@
 
     // 預測參數以原幣別為準（輸入框只負責顯示/編輯，切幣別時換算改寫）
     let targetAge          = 45;        // 想在幾歲退休
-    let targetRealTWD      = 30000000;  // 退休目標（2026 購買力，TWD）
+    let targetRealTWD      = 30000000;  // 退休目標（現在的購買力，TWD），由 targetPlan 換算
     let stockMonthlyTWD    = 40000;     // 每月投入股票（TWD）
     let bondMonthlyTWD     = 40000;     // 每月投入債券（TWD）
     let loading            = true;      // 載入中不重算總覽，避免用不完整的總額顯示退休年齡
@@ -1050,6 +1082,9 @@
       document.getElementById('goalGap').textContent        = !total ? '' : total < C.targetReal ? `還差 ${fmtD(C.targetReal - total)}` : '已經達標';
       document.getElementById('inflatedTarget').textContent = fmtD(inflatedTarget);
       document.getElementById('noteTargetAge').textContent  = C.targetAge;
+      const note = document.getElementById('targetNote'), [setYear, setMonth] = targetPlan.month.split('-').map(Number);
+      note.hidden      = targetRealTWD === targetPlan.amount;
+      note.textContent = `原本是 ${setYear} 年 ${setMonth} 月設定的 ${fmtShort(targetPlan.amount)}，已隨通膨調整`;
       document.getElementById('ruleMonthly').textContent    = fmtD(ruleIncome(C.targetReal));
 
       // 有來源抓取失敗時總額不完整，不用它推估退休年齡
@@ -2030,6 +2065,7 @@
       laborTWD    = 0;
       fxRates     = {};
       laborPutTWD = principalUSD = 0;
+      targetRealTWD = targetToday(targetPlan);   // 頁面開著跨月時，重新整理會跟上
       historyRows = [];
       bankState = laborState = stockViewData = null;   // 清掉上次資料，否則某來源這次抓失敗後，切幣別會把舊資料放回來並蓋掉失敗提示
       renderInvestmentReturn();
