@@ -1,4 +1,4 @@
-/* 共用：色彩、頁首、標題、按鈕、收合清單、密碼頁。載入順序 common → money */
+/* 兩頁共用：色彩、頁首、標題、按鈕、收合清單、密碼頁。載入順序 common → money → health */
 :root {
   color-scheme: dark;
   --hero: #15181d;  --bg: #0c0e11;  --sunk: #07080a;  --raise: #262b33;
@@ -81,6 +81,10 @@ header h1 a:hover { color: var(--ink); }
 .view-tab.active { background: var(--raise); color: var(--ink); font-weight: 600; }
 footer { color: var(--ink-3); font-size: 0.84rem; margin-top: 40px; }
 
+/* ── 金錢資產／健康資產切換 ── */
+.page-tabs { display: flex; gap: 4px; padding: 4px; background: var(--sunk); border: 1px solid var(--line); border-radius: 99px; margin-right: auto; }
+[data-page="health"] :is(.money-only, #dataStatus, #currencySelect), [data-page="money"] .health-only { display: none; }
+
 /* ── 密碼驗證 ── */
 #authOverlay { position: fixed; inset: 0; background: var(--hero); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
 #authBox { width: 320px; }
@@ -93,6 +97,9 @@ footer { color: var(--ink-3); font-size: 0.84rem; margin-top: 40px; }
 #authRemember input { width: 18px; height: 18px; accent-color: var(--ridge); }
 #authError  { font-size: 0.875rem; color: var(--down); margin-top: 0.75rem; min-height: 1.4em; }
 @media (max-width: 600px) {
+  .page-tabs { order: 1; width: 100%; }
+  .page-tabs .view-tab { flex: 1; }
+  .header-side { order: 2; }
   .acc-header { align-items: flex-start; }
   .acc-right { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 }

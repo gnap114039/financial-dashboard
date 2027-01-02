@@ -22,7 +22,7 @@ jobs:
       - name: Stamp file versions
         run: |
           sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" src/index.html
-          test "$(grep -c "?v=${GITHUB_SHA::8}" src/index.html)" -eq 5
+          test "$(grep -c "?v=${GITHUB_SHA::8}" src/index.html)" -eq 7
 
       - uses: actions/configure-pages@v5
 

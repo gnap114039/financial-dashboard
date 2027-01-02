@@ -17,7 +17,7 @@
 
 | 層 | 技術 |
 |---|---|
-| 前端 | 靜態 HTML + CSS + JavaScript（無框架）；`src/js`、`src/css` 依金錢、共用分檔 |
+| 前端 | 靜態 HTML + CSS + JavaScript（無框架）；`src/js`、`src/css` 依金錢、健康、共用分檔 |
 | 後端 | FastAPI + Docker（本機限定） |
 | 資料來源 | Google Sheets（不公開，由 Apps Script 比對密碼後提供） |
 | 股價 | Finnhub API（即時）+ 手動備援 |

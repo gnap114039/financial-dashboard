@@ -50,15 +50,16 @@ FastAPI（Docker）
 
 | 檔案 | 內容 |
 |---|---|
-| `index.html` | 版面 |
-| `js/common.js` | 環境、登入與門房、`fetchFeed`、CSV 解析、`toggleAcc` |
+| `index.html` | 版面；金錢頁是 `.money-only`、健康頁是 `.health-only` |
+| `js/common.js` | 環境、登入與門房、`fetchFeed`、CSV 解析、`showPage`、`toggleAcc` |
 | `js/money.js` | 金錢資產的全部計算與畫面，`resetMoney()`／`loadMoney()` |
+| `js/health.js` | 健康資產的全部計算與畫面，`loadHealth()` |
 | `js/main.js` | `loadAll()` 與啟動，只管順序 |
-| `css/common.css`、`money.css` | 同樣的分法 |
+| `css/common.css`、`money.css`、`health.css` | 同樣的分法 |
 
-- 一般的 `<script src>`，不用打包工具，也不是 module（版面上的 `onclick` 要用得到函式）。依 common → money → main 載入，共用全域範圍，所以**新的名稱不可和其他檔案重複**；載入當下就執行的程式只能用前面檔案的東西。
-- 樣式也有順序：不限於金錢資產的規則才放 common，只要有一部分是金錢資產專用、又會被 `money.css` 覆蓋的，就放 money。
-- 網址後面的 `?v=dev` 在部署時由 `deploy.yml` 換成版本號，避免瀏覽器混用新舊檔案；**新增檔案時 `index.html` 也要加 `?v=dev` 與 `onerror="fileMissing()"`，並調整 `deploy.yml` 檢查的數量（目前 5）**。
+- 一般的 `<script src>`，不用打包工具，也不是 module（版面上的 `onclick` 要用得到函式）。依 common → money → health → main 載入，共用全域範圍，所以**新的名稱不可和其他檔案重複**；載入當下就執行的程式只能用前面檔案的東西。
+- 樣式也有順序：一條規則同時給兩頁用才放 common，只要有一部分是金錢頁專用、又會被 `money.css` 覆蓋的，就放 money。
+- 網址後面的 `?v=dev` 在部署時由 `deploy.yml` 換成版本號，避免瀏覽器混用新舊檔案；**新增檔案時 `index.html` 也要加 `?v=dev` 與 `onerror="fileMissing()"`，並調整 `deploy.yml` 檢查的數量（目前 7）**。
 - 任何一個檔案沒載到，整頁換成「網頁沒有完整載入，請重新整理一次」，不留下不完整的畫面。
 
 ### 門房與密碼（`apps_script/gate.gs`）
@@ -79,7 +80,7 @@ FastAPI（Docker）
 
 ### 前端載入流程
 
-`loadAll()` 先清空畫面、向門房拿資料，再跑 `loadMoney()`。`loadMoney()` 同時下載匯率、解析門房的四張表，股票表一到就用 `fetchQuotes()` 同時抓所有持倉股價；換算與繪製一律等匯率到齊（`fxReady`）才開始，所以回來的先後順序不影響結果。每次載入先清空 `bankState` / `laborState` / `stockViewData`，避免某來源抓取失敗後，切幣別時把舊資料放回來並蓋掉失敗提示。載入中不重算總覽。`history` 抓不到只影響圖左邊那段，不算資料不完整。
+`loadAll()` 先清空兩頁、向門房拿資料，再同時跑 `loadMoney()` 與 `loadHealth()`，兩頁互不等待。`loadMoney()` 同時下載匯率、解析門房的四張表，股票表一到就用 `fetchQuotes()` 同時抓所有持倉股價；換算與繪製一律等匯率到齊（`fxReady`）才開始，所以回來的先後順序不影響結果。每次載入先清空 `bankState` / `laborState` / `stockViewData`，避免某來源抓取失敗後，切幣別時把舊資料放回來並蓋掉失敗提示。載入中不重算總覽。`history` 抓不到只影響圖左邊那段，不算資料不完整。
 
 現價欄不是數字（`-`、公式還在算的 `Loading...`、`#N/A`）一律當作沒有現價：先試 Finnhub，再不行用成本計算並顯示警告。
 
@@ -134,7 +135,8 @@ financial_dashboard/
 ├── notes/                    → 開發筆記與慣例（自 Claude memory 同步）；architecture.md 為白話架構說明
 └── src/
     ├── index.html             → 版面
-    ├── js/、css/              → 程式與樣式（common / money，另有 js/main.js）
+    ├── js/、css/              → 程式與樣式（common / money / health，另有 js/main.js）
+    ├── health_demo.csv        → 健康頁的假數據（上線前刪除）
     └── data/                  → 每日快照（private repo financial_dashboard_csv_backup 的 clone；主 repo 已 .gitignore）
         ├── .github/workflows/snapshot.yml → 每日 08:30 排程抓快照並 commit
         ├── bank/              → bank_YYYY-MM-DD.csv
@@ -209,6 +211,16 @@ gid 只寫在 `apps_script/gate.gs` 的 `GATE_TABS`；前端與後端都用名�
 
 ---
 
+## 健康資產（前端 `src/js/health.js`；開發中，分支 `health-page`，尚未上線）
+
+- 同一個入口、同一組密碼，`showPage()` 切換「金錢資產／健康資產」，只換畫面不重抓；網址加 `#health` 會直接停在健康頁。
+- 資料是門房回傳的 `sheets.health`（CSV；`health` 分頁與 `gate.gs` 尚未加）。本機且沒有這個分頁時讀假數據 `src/health_demo.csv`，畫面會標示；**上線前刪掉假數據與讀取它的那一行**。
+- 健康分頁**不可**加進 `GATE_BACKUP_TABS`，也不可存到 GitHub；報告照片放在專案外的 `~/Documents/health_reports`，讀取與整理照 `health-report` skill。
+- `parseHealth` → `summarizeHealth`（每個項目以自己最近一次為準，判斷狀態）→ `renderHealth`。規則見 SPEC 4.7，門檻是 `NEAR_YEARS`。
+- 健康資料讀取失敗不影響金錢那頁，反過來也是。
+
+---
+
 ## API Endpoints
 
 | Method | Path | 說明 |
@@ -274,5 +286,5 @@ Response header `X-Data-Source: cache | fresh` 標示資料來源。
 
 ## 待開發
 
-- [ ] 健康資產頁（開發中，分支 `health-page`）
+- [ ] 健康資產頁接上真實資料（版面已用假數據做好）
 - [ ] 每月花費統計分頁

@@ -13,7 +13,7 @@ metadata:
 **How to apply:** 所有決策優先考慮簡單直覺，避免過度工程化。功能夠用即可，不需要企業級複雜度。
 
 現在的架構（對照 CLAUDE.md）：
-- 前端：`src/index.html`（版面）＋ `src/js`、`src/css`（依金錢、共用分檔，不用打包工具），環境偵測自動切換資料來源
+- 前端：`src/index.html`（版面）＋ `src/js`、`src/css`（依金錢、健康、共用分檔，不用打包工具），環境偵測自動切換資料來源
 - 後端：FastAPI（Docker），負責抓 Google Sheets CSV + 每日快照
 - 部署：GitHub Pages（靜態），本機用 Docker + Live Preview
 - 資料來源：Google Sheets，不公開，由 Apps Script 門房（`apps_script/gate.gs`）比對密碼後提供（股票／銀行現金／勞退三張手動更新，`history` 由 Apps Script 每天寫入）

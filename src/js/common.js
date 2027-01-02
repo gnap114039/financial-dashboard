@@ -1,5 +1,5 @@
-// 共用：環境、登入與拿資料（門房）、讀 CSV。
-// 三個檔案依 common → money → main 的順序載入，共用同一個全域範圍；載入當下只能用前面檔案的東西。
+// 兩頁共用：環境、登入與拿資料（門房）、讀 CSV、切換頁面。
+// 四個檔案依 common → money → health → main 的順序載入，共用同一個全域範圍；載入當下只能用前面檔案的東西。
 
 const IS_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
@@ -72,7 +72,7 @@ function localDate() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-const SHEET_NAMES = { stock: '股票資料', bank: '銀行資料', pension: '勞退資料', history: '過去的紀錄' };
+const SHEET_NAMES = { stock: '股票資料', bank: '銀行資料', pension: '勞退資料', history: '過去的紀錄', health: '健康資料' };
 
 async function fetchFeed(feed) {
   const today = localDate();
@@ -115,6 +115,18 @@ function parseCSV(text, defaultValue = '') {
     headers.forEach((h, i) => { if (h) obj[h] = vals[i] || defaultValue; });
     return obj;
   });
+}
+
+// ── 金錢資產／健康資產：同一個密碼進來，切換只換畫面，不重抓資料 ──
+function showPage(page) {
+  document.body.dataset.page = page;
+  document.querySelectorAll('[data-page-tab]').forEach(btn => {
+    const on = btn.dataset.pageTab === page;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on);
+  });
+  history.replaceState(null, '', page === 'health' ? '#health' : location.pathname + location.search);   // 重新整理網頁時留在同一頁
+  scrollTo(0, 0);
 }
 
 // ── 收合 ──

@@ -1,0 +1,38 @@
+/* 健康資產 */
+
+/* ── 健康資產 ── */
+.demo-note { display: inline-block; margin-top: 24px; padding: 4px 14px; border: 1px dashed var(--warn); border-radius: 99px; color: var(--warn); font-size: 0.875rem; }
+.demo-note[hidden] { display: none; }
+.health-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.health-card { background: var(--hero); border-radius: 16px; padding: 18px 20px 14px; display: flex; flex-direction: column; }
+.health-card h4 { font-size: 1rem; font-weight: 600; }
+.health-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.health-val { color: var(--ink-2); font-size: 0.9rem; margin-top: 2px; }
+.health-val b { color: var(--ink); font-size: 1.6rem; font-weight: 600; line-height: 1.25; }
+.health-val span { white-space: nowrap; }
+.tag { flex-shrink: 0; font-size: 0.8rem; font-weight: 600; border: 1px solid currentColor; border-radius: 99px; padding: 1px 10px; white-space: nowrap; }
+.tag.ok { color: var(--up); }
+.tag.near { color: var(--warn); }
+.tag.out { color: var(--down); }
+.tag.none { color: var(--ink-3); }
+.health-chart { display: block; width: 100%; height: 132px; margin-top: 10px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.health-chart text { font-size: 12px; fill: var(--ink-3); }
+
+/* 平常顯示說明，滑過圖時換成那一次的數字；兩者疊在同一格，切換時卡片高度不變 */
+.health-note { display: grid; margin-top: 8px; font-size: 0.875rem; color: var(--ink-2); }
+.health-note > * { grid-area: 1 / 1; }
+.health-note > :last-child, .health-note.reading > :first-child { visibility: hidden; }
+.health-note.reading > :last-child { visibility: visible; }
+.health-past { margin-top: 10px; font-size: 0.875rem; color: var(--ink-2); }
+.acc-body .health-cards { padding: 16px; }
+.health-foot { font-size: 0.84rem; color: var(--ink-3); margin-top: 16px; }
+.health-foot p + p { margin-top: 4px; }
+.health-foot .warn { color: var(--warn); }
+.plan-head + .accordion { margin-top: 0; }
+@media (max-width: 960px) {
+  .health-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .health-cards { grid-template-columns: 1fr; }
+  .acc-body .health-cards { padding: 12px; }
+}
