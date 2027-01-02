@@ -17,7 +17,7 @@
 
 | 層 | 技術 |
 |---|---|
-| 前端 | 靜態 HTML + CSS + JavaScript（無框架） |
+| 前端 | 靜態 HTML + CSS + JavaScript（無框架）；`src/js`、`src/css` 依金錢、共用分檔 |
 | 後端 | FastAPI + Docker（本機限定） |
 | 資料來源 | Google Sheets（不公開，由 Apps Script 比對密碼後提供） |
 | 股價 | Finnhub API（即時）+ 手動備援 |
@@ -33,7 +33,7 @@
 
 ### 資料來源模式
 
-`src/index.html` 的 `USE_SNAPSHOT_BACKEND` flag 決定本機的資料來源：
+`src/js/common.js` 的 `USE_SNAPSHOT_BACKEND` flag 決定本機的資料來源：
 
 | 值 | 模式 | 說明 |
 |---|---|---|
@@ -107,7 +107,7 @@ Push 到 `main` 分支後 GitHub Actions 自動部署。
 1. 在試算表的 Apps Script 新增檔案，貼上 `gate.gs`，把 `GATE_TABS` 改成自己的分頁 gid
 2. Project Settings → Script Properties 新增 `GATE_PASSWORD`（登入密碼，至少 12 個字）與 `GATE_BACKUP_KEY`（每日備份用的隨機字串，至少 32 個字）
 3. Deploy → New deployment → Web app，Execute as 選 Me、Who has access 選 Anyone
-4. 把網址填入 `src/index.html` 與 `api/main.py` 的 `GATE_URL`
+4. 把網址填入 `src/js/common.js` 與 `api/main.py` 的 `GATE_URL`
 5. 備份 repo 的 Settings → Secrets and variables → Actions 新增 secret `GATE_BACKUP_KEY`，不要把登入密碼放到 GitHub
 
 更換登入密碼只改第 2 步；更換備份鑰匙要改第 2 步與第 5 步。

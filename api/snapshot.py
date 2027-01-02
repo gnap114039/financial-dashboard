@@ -22,12 +22,12 @@ SPECIAL_TICKERS = {"cash", "principal"}
 
 
 def finnhub_key() -> str:
-    """優先讀環境變數 FINNHUB_KEY；未設定時沿用前端 index.html 的 key（該 key 已隨 GitHub Pages 公開）。"""
+    """優先讀環境變數 FINNHUB_KEY；未設定時沿用前端 money.js 的 key（該 key 已隨 GitHub Pages 公開）。"""
     key = os.environ.get("FINNHUB_KEY", "").strip()
     if key:
         return key
-    html = (Path(__file__).resolve().parent.parent / "src" / "index.html").read_text(encoding="utf-8")
-    m = re.search(r"const FINNHUB_KEY = '([^']+)'", html)
+    js = (Path(__file__).resolve().parent.parent / "src" / "js" / "money.js").read_text(encoding="utf-8")
+    m = re.search(r"const FINNHUB_KEY = '([^']+)'", js)
     return m.group(1) if m else ""
 
 

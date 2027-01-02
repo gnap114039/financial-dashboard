@@ -1,4 +1,4 @@
-# 退休資產追蹤 — Spec v0.15
+# 退休資產追蹤 — Spec v0.16
 
 ## 1. 專案目標
 
@@ -61,7 +61,7 @@
 
 ### 3.5 資料快照機制
 
-本機開發環境（localhost）在快照模式（`src/index.html` 的 `USE_SNAPSHOT_BACKEND = true`）下，透過 FastAPI 後端每日自動存一份快照；設為 `false` 時為網頁模式，與 GitHub Pages 相同向門房拿資料、不存快照（目前預設）：
+本機開發環境（localhost）在快照模式（`src/js/common.js` 的 `USE_SNAPSHOT_BACKEND = true`）下，透過 FastAPI 後端每日自動存一份快照；設為 `false` 時為網頁模式，與 GitHub Pages 相同向門房拿資料、不存快照（目前預設）：
 
 - `src/data/stock/stock_YYYY-MM-DD.csv`
 - `src/data/bank/bank_YYYY-MM-DD.csv`
@@ -136,7 +136,7 @@
 | 風格 | 暗色系（石墨底、青色強調），先講結論再看明細；色彩集中於 `:root` 變數 |
 | 使用裝置 | 桌機為主（個人使用），手機可用 |
 | 語言 | 繁體中文 |
-| 前端技術 | 靜態 HTML + CSS + JavaScript |
+| 前端技術 | 靜態 HTML + CSS + JavaScript，金錢、共用分檔，不用打包工具 |
 | 後端技術 | FastAPI（Python）+ Docker |
 | 幣別切換 | 動態偵測 CSV 幣別欄位，使用 open.er-api.com 匯率 |
 | 部署 | GitHub Actions → GitHub Pages；資料由 Apps Script 門房以密碼保護 |
@@ -171,3 +171,4 @@
 | v0.13 | 2027-01-01 | 預設的 3,000 萬改為 2026 年 1 月的購買力（2027 年 1 月為 3,096 萬）；手機拖橫軸時頁面不再捲動或跳動，手指偏斜也能調整 |
 | v0.14 | 2027-01-01 | 試算表不再公開，改由 Apps Script 門房比對密碼後才給資料，可記住裝置與登出；每日快照以獨立的備份鑰匙走門房，並加存 `history`；改通膨時退休金額立即重算；修正清空欄位、負數投入、無效金額造成的畫面與計算不一致；抓取失敗的原因相同時只顯示一次 |
 | v0.15 | 2027-01-01 | 新增白話版架構說明（圖與表格）[notes/architecture.md](notes/architecture.md)；試算表已關閉「發布到網路」，功能與計算不變 |
+| v0.16 | 2027-01-02 | 前端由單一檔案拆成版面、金錢、共用三部分，檔案沒載到時請使用者重新整理；檢查工具與固定流程整理成一個指令和三份 skill。計算與外觀不變 |

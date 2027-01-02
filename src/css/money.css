@@ -1,0 +1,194 @@
+/* 金錢資產 */
+.band-plan { background: var(--hero); }   /* 圖上的文字描邊與圓點外框也用這個底色 */
+.band-plan > .plan-head:first-child { margin-top: 0; }
+
+/* 自己畫箭頭：瀏覽器內建的會貼著右邊框，無法調整間距 */
+.currency-select {
+  appearance: none; -webkit-appearance: none; padding-right: 38px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23bac2cc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 18px center / 11px;
+}
+.currency-select option { background: var(--bg); }
+.hill-wrap { position: relative; margin-top: 20px; }
+#hill { display: block; width: 100%; height: clamp(260px, 32vw, 370px); touch-action: pan-y; }
+#hill text { font-size: 14px; fill: var(--ink-2); }
+#hill .strong { fill: var(--ink); font-weight: 600; font-size: 15px; }
+#hill .axis { font-size: 13px; fill: var(--ink-3); }
+#hill .halo { paint-order: stroke; stroke: var(--hero); stroke-width: 6px; stroke-linejoin: round; }   /* 擋住從文字後面穿過的線 */
+#hill .cross { fill: var(--chart-top); font-weight: 600; font-size: 15px; }
+
+/* 滑過提示：跟著游標；窄螢幕改放在圖的外側（上方優先），不蓋住圖。觸控按住才顯示，放開就消失 */
+#hill { cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#hillTip {
+  position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; min-width: 240px; padding: 12px 14px;
+  background: var(--raise); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  font-size: 0.84rem; white-space: nowrap; opacity: 0; transition: opacity 100ms ease;
+}
+#hillTip.visible { opacity: 1; }
+.tip-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 0.92rem; font-weight: 600; }
+.tip-title span { font-size: 0.84rem; font-weight: 400; color: var(--ink-2); margin-left: auto; }
+.tip-title em { font-style: normal; font-size: 0.78rem; color: var(--chart-top); border: 1px solid currentColor; border-radius: 99px; padding: 0 8px; }
+.tip-group { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 3px; }
+.tip-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 4px; }
+.tip-row span { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); }
+.tip-row i { width: 12px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.tip-row i.stroke { height: 0; border-radius: 0; border-top: 3px solid; }
+.tip-row i.dashed { border-top-style: dashed; }
+.tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 768px) {
+  #hillTip { width: 100%; padding: 9px 14px; }
+  .tip-group { margin-top: 5px; padding-top: 2px; }
+  .tip-row { margin-top: 2px; }
+}
+.chart-tabs { display: flex; gap: 4px; }
+.chart-tabs[hidden] { display: none; }
+.recent .full-only { display: none; }
+.progress-title { font-size: 1.5rem; font-weight: 600; line-height: 1.3; }
+.progress-sub { color: var(--ink-2); margin-top: 4px; }
+.progress-sub b { font-weight: 600; }
+.progress-sub span { display: inline-block; }   /* 窄螢幕整句換行，不把「下一站」拆開 */
+.progress-title:empty, .progress-sub:empty { display: none; }
+.hill-note { font-size: 0.84rem; color: var(--ink-3); margin-top: 6px; }
+.headline-tip { color: var(--ink-2); margin-top: 0.35rem; }
+.headline-tip b { color: var(--ink); font-weight: 600; }
+.headline-tip b, .headline-tip span { white-space: nowrap; }
+.knobs { display: grid; gap: 20px 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.knobs-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* 兩桶資產：各自的年化與每月投入 */
+.buckets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.bucket  { background: var(--raise); border-radius: 16px; padding: 20px 24px; }
+.bucket-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; margin-bottom: 14px; }
+.bucket-head h4 { font-size: 1.15rem; font-weight: 600; }
+.bucket-head span { color: var(--ink-2); font-size: 0.9rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; min-height: 36px; align-items: center; }
+.chip { background: rgba(255, 255, 255, 0.07); border: 0; border-radius: 99px; min-height: 36px; padding: 0 14px; font-size: 0.875rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.chip:hover { background: rgba(255, 255, 255, 0.15); }
+.chip span { color: var(--ink-2); font-weight: 400; }
+.chips-empty { color: var(--ink-3); font-size: 0.875rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; font-size: 0.875rem; color: var(--ink-2); }
+.legend > span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.legend i.dash { width: 20px; height: 0; border-radius: 0; border-top: 3px dashed; }
+.knob label { font-size: 0.9rem; color: var(--ink-2); }
+.knob-val { display: flex; align-items: baseline; gap: 0.4rem; color: var(--ink-3); font-size: 0.84rem; }
+.knob-val input {
+  field-sizing: content; width: auto; min-width: 1ch; max-width: 100%; background: none; border: 0; border-bottom: 1px solid transparent; border-radius: 0;
+  font-size: 1.45rem; font-weight: 600; color: var(--ink); padding: 2px 0; outline: none;
+}
+.knob-val input:hover { border-bottom-color: var(--line); }
+.knob-val input:focus { border-bottom-color: var(--ridge); }
+.knob .note { font-size: 0.84rem; color: var(--ink-3); }
+.knob .note span { white-space: nowrap; }
+@supports not (field-sizing: content) { .knob-val input { width: 7.5em; } }
+input[type=range] { appearance: none; width: 100%; height: 28px; background: none; cursor: pointer; touch-action: none; }   /* 手機拖橫軸時不捲動頁面 */
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--ridge); }
+input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--ridge); }
+
+/* ── 總資產 ── */
+.total-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 32px; margin-top: clamp(28px, 4vw, 44px); }
+.total-row h2 { font-size: 1rem; font-weight: 500; color: var(--ink-2); }
+.total-row .value { font-size: clamp(2rem, 4.4vw, 3rem); font-weight: 600; line-height: 1.15; }
+.total-row .goal-note { color: var(--ink-2); }
+.total-row .goal-note b { color: var(--ink); font-weight: 600; }
+
+/* 整條 = 退休目標；有色部分 = 目前資產的組成 */
+.comp-bar { display: flex; gap: 2px; height: 28px; margin-top: 18px; }
+.comp-seg { min-width: 3px; border-radius: 4px; }
+.comp-rest { background: rgba(255, 255, 255, 0.09); border-radius: 4px; }
+.comp-note { font-size: 0.84rem; color: var(--ink-3); margin-top: 8px; min-height: 1.4em; }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+.comp-principal { background: var(--c-principal); }
+.comp-gain      { background: var(--c-gain); }
+.comp-cash      { background: var(--c-cash); }
+.comp-labor     { background: var(--c-labor); }
+.acc-sub  { font-size: 0.9rem; color: var(--ink-2); padding-left: calc(11px + 0.6rem); display: flex; flex-wrap: wrap; gap: 0 20px; }
+.acc-sub > span { white-space: nowrap; }
+.acc-sub .dot { width: 9px; height: 9px; margin-right: 0.15rem; }
+.acc-name-col .status-line { padding-left: calc(11px + 0.6rem); }
+.acc-name-col .status-line.ok { display: none; }   /* 正常狀態統一顯示在頁首 */
+.acc-amount { font-weight: 600; font-size: 1.2rem; white-space: nowrap; }
+.acc-pct    { font-size: 0.9rem; color: var(--ink-3); min-width: 3.2em; text-align: right; }
+
+/* 收益拆分 */
+.split { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+.split dt { font-size: 0.84rem; color: var(--ink-3); }
+.split dd { font-size: 1.05rem; font-weight: 600; }
+
+/* ── 第二層：銀行、個股 ── */
+.bank-item, .stock-item { border-bottom: 1px solid var(--line); }
+.bank-item:last-child, .stock-item:last-child { border-bottom: none; }
+.bank-header, .stock-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 24px; cursor: pointer; }
+.bank-header:hover, .stock-header:hover { background: rgba(255, 255, 255, 0.04); }
+.bank-right { display: flex; align-items: center; gap: 0.6rem; }
+.bank-amount, .stock-twd { font-weight: 600; white-space: nowrap; }
+.stock-left { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 0.75rem; }
+.stock-ticker { font-weight: 600; min-width: 80px; }
+.stock-shares { font-size: 0.84rem; color: var(--ink-3); }
+.stock-right { display: flex; align-items: center; gap: 1rem; text-align: right; }
+.stock-pnl   { font-size: 0.875rem; min-width: 190px; text-align: right; }
+.bank-body, .stock-body { display: none; background: rgba(255, 255, 255, 0.03); }
+.bank-item.open .bank-body, .stock-item.open .stock-body { display: block; }
+
+/* ── 第三層：明細列 ── */
+.currency-row, .stock-detail-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 9px 24px 9px 36px; font-size: 0.9rem; }
+.currency-row .cur-left, .stock-detail-row .dl { color: var(--ink-3); }
+.currency-row .cur-tag { font-weight: 600; color: var(--ink-2); margin-right: 0.5rem; }
+.currency-row .cur-right { text-align: right; }
+.currency-row .cur-orig  { color: var(--ink-3); font-size: 0.84rem; }
+.currency-row .cur-twd   { font-weight: 600; }
+.stock-detail-row .dr { color: var(--ink-2); font-weight: 500; text-align: right; }
+.stock-detail-row .dr.green  { color: var(--up); }
+.stock-detail-row .dr.red    { color: var(--down); }
+.stock-detail-row .dr.yellow { color: var(--warn); }
+
+/* ── 視圖切換 ── */
+.view-tabs { display: flex; gap: 6px; padding: 16px 24px 8px; }
+
+/* ── Strip view ── */
+.strip-container { padding: 16px 24px 24px; }
+.strip-bar { display: flex; height: 44px; border-radius: 8px; overflow: hidden; margin-bottom: 1rem; }
+.strip-segment { display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: default; transition: filter 0.15s, opacity 0.15s; }
+.strip-segment.dimmed { opacity: 0.25; }
+.strip-segment.hovered { filter: brightness(1.25); }
+.strip-segment span { font-size: 0.8rem; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 0.35rem; }
+.strip-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.strip-legend-item { display: flex; align-items: center; gap: 0.45rem; font-size: 0.875rem; transition: opacity 0.15s; cursor: default; }
+.strip-legend-item.dimmed { opacity: 0.25; }
+.strip-legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* ── Bar view ── */
+.bar-container { padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 0.6rem; }
+.bar-row { display: flex; align-items: center; gap: 0.75rem; }
+.bar-ticker { font-size: 0.875rem; font-weight: 600; min-width: 60px; }
+.bar-track { flex: 1; height: 28px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 0.6rem; min-width: 4px; }
+.bar-fill span { font-size: 0.8rem; color: #fff; white-space: nowrap; }
+.bar-pnl { font-size: 0.875rem; min-width: 76px; text-align: right; }
+
+/* ── Donut view ── */
+.donut-container { padding: 16px 24px 24px; display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; }
+.donut-canvas-wrap { width: 200px; height: 200px; flex-shrink: 0; }
+.donut-legend { display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.25rem; }
+.donut-legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+.donut-legend-dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+.donut-legend-name { font-weight: 600; min-width: 60px; }
+.donut-legend-pct { color: var(--ink-3); min-width: 46px; }
+.donut-legend-val { color: var(--ink-2); }
+@media (max-width: 800px) {
+  .buckets { grid-template-columns: 1fr; }
+  .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .acc-amount { font-size: 1.05rem; }
+  .bank-header, .stock-header, .split, .view-tabs { padding-left: 16px; padding-right: 16px; }
+  .stock-right { flex-wrap: wrap; justify-content: flex-end; gap: 0 0.6rem; }
+  .stock-pnl { min-width: 0; }
+  .currency-row, .stock-detail-row { padding-left: 16px; padding-right: 16px; }
+  .knobs { gap: 20px 24px; }
+  .knobs-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .knobs-3 .knob:last-child { grid-column: 1 / -1; }
+  .bucket { padding: 16px; }
+  .knob-val input { font-size: 1.2rem; }
+}

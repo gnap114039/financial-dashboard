@@ -8,7 +8,7 @@
 
 ## 交付前檢查（每次必做，不需使用者提醒）
 
-只要動到計算、數據或畫面呈現，順序固定如下，前一步沒通過就不往下走：
+只要動到計算、數據或畫面呈現，順序固定如下，前一步沒通過就不往下走。做法寫成 skill：檢查用 `check-dashboard`，更新文件與上線用 `release-dashboard`；第 1、2 步的工具是 `src/data/tests/run.sh`（一個指令跑整套，約 80 秒）。
 
 1. **驗證數字**：由試算表原始資料獨立重算、新舊版比對、試算用逐月模擬、異常情境（虧損、缺 PRINCIPAL、抓不到股價、現價不是數字（`Loading...`）、單一來源失敗、重新整理失敗、缺匯率），含所有幣別；隨機操作各種設定，每一步都和「重新打開網頁」的整頁結果比對。
 2. **驗證呈現目標**：標籤與說明文字的意思和背後公式一致、拆開的項目加總等於總數、帳面與今日購買力沒有混用、逐條對照使用者的需求、桌機／手機／極端設定實際截圖、公開網址沒有對的密碼就拿不到任何資料（不是只蓋住畫面）。
@@ -16,7 +16,7 @@
 4. 全部通過才更新 CLAUDE.md、SPEC.md、`notes/`，並回報核對數量與任何疑慮。
 5. commit 與 push 須經使用者同意（push 到 `main` 會自動部署公開網頁）。
 
-完整規則見 [notes/feedback_calc_verification.md](notes/feedback_calc_verification.md)。測試用的真實資產資料不可放進本 repo（公開）。
+完整規則見 [notes/feedback_calc_verification.md](notes/feedback_calc_verification.md)。測試用的真實資產資料不可放進本 repo（公開），所以測試工具放在私人備份 repo 的 `src/data/tests`，說明見該資料夾的 README.md。
 
 ---
 
@@ -26,7 +26,7 @@
 
 ```
 瀏覽器（Live Preview / GitHub Pages）
-  ├── src/index.html        → 唯一前端頁面
+  ├── src/index.html        → 唯一頁面（版面），程式在 src/js、樣式在 src/css
   ├── 門房（Apps Script）    → 密碼對了才回傳四張表
   └── http://localhost:8000 → FastAPI（本機限定）
 
@@ -38,13 +38,28 @@ FastAPI（Docker）
 
 ### 環境偵測
 
-`index.html` 透過 `window.location.hostname` 判斷環境（`IS_LOCAL`），再由 flag `USE_SNAPSHOT_BACKEND` 決定本機資料來源（`USE_BACKEND = IS_LOCAL && USE_SNAPSHOT_BACKEND`）：
+`js/common.js` 透過 `window.location.hostname` 判斷環境（`IS_LOCAL`），再由 flag `USE_SNAPSHOT_BACKEND` 決定本機資料來源（`USE_BACKEND = IS_LOCAL && USE_SNAPSHOT_BACKEND`）：
 
 - `localhost` / `127.0.0.1` 且 `USE_SNAPSHOT_BACKEND = true` → 走 FastAPI（`localhost:8000`），支援快照與 Finnhub 股價回寫（需 `docker compose up`）
 - `localhost` / `127.0.0.1` 且 `USE_SNAPSHOT_BACKEND = false` → **網頁模式**，與 GitHub Pages 相同向門房拿資料，不存快照、不需 Docker（**目前預設**）
 - 其他（GitHub Pages）→ 一律向門房拿資料
 
 只有快照模式不用在網頁輸入密碼（後端自己帶 `GATE_BACKUP_KEY`）；網頁模式在本機也要輸入。
+
+### 前端檔案
+
+| 檔案 | 內容 |
+|---|---|
+| `index.html` | 版面 |
+| `js/common.js` | 環境、登入與門房、`fetchFeed`、CSV 解析、`toggleAcc` |
+| `js/money.js` | 金錢資產的全部計算與畫面，`resetMoney()`／`loadMoney()` |
+| `js/main.js` | `loadAll()` 與啟動，只管順序 |
+| `css/common.css`、`money.css` | 同樣的分法 |
+
+- 一般的 `<script src>`，不用打包工具，也不是 module（版面上的 `onclick` 要用得到函式）。依 common → money → main 載入，共用全域範圍，所以**新的名稱不可和其他檔案重複**；載入當下就執行的程式只能用前面檔案的東西。
+- 樣式也有順序：不限於金錢資產的規則才放 common，只要有一部分是金錢資產專用、又會被 `money.css` 覆蓋的，就放 money。
+- 網址後面的 `?v=dev` 在部署時由 `deploy.yml` 換成版本號，避免瀏覽器混用新舊檔案；**新增檔案時 `index.html` 也要加 `?v=dev` 與 `onerror="fileMissing()"`，並調整 `deploy.yml` 檢查的數量（目前 5）**。
+- 任何一個檔案沒載到，整頁換成「網頁沒有完整載入，請重新整理一次」，不留下不完整的畫面。
 
 ### 門房與密碼（`apps_script/gate.gs`）
 
@@ -64,7 +79,7 @@ FastAPI（Docker）
 
 ### 前端載入流程
 
-`loadAll()` 同時下載匯率與門房的四張表（一次拿齊），股票表一到就用 `fetchQuotes()` 同時抓所有持倉股價；換算與繪製一律等匯率到齊（`fxReady`）才開始，所以回來的先後順序不影響結果。每次載入先清空 `bankState` / `laborState` / `stockViewData`，避免某來源抓取失敗後，切幣別時把舊資料放回來並蓋掉失敗提示。載入中不重算總覽。`history` 抓不到只影響圖左邊那段，不算資料不完整。
+`loadAll()` 先清空畫面、向門房拿資料，再跑 `loadMoney()`。`loadMoney()` 同時下載匯率、解析門房的四張表，股票表一到就用 `fetchQuotes()` 同時抓所有持倉股價；換算與繪製一律等匯率到齊（`fxReady`）才開始，所以回來的先後順序不影響結果。每次載入先清空 `bankState` / `laborState` / `stockViewData`，避免某來源抓取失敗後，切幣別時把舊資料放回來並蓋掉失敗提示。載入中不重算總覽。`history` 抓不到只影響圖左邊那段，不算資料不完整。
 
 現價欄不是數字（`-`、公式還在算的 `Loading...`、`#N/A`）一律當作沒有現價：先試 Finnhub，再不行用成本計算並顯示警告。
 
@@ -85,7 +100,7 @@ FastAPI（Docker）
 快照不再依賴本機開 Docker：private 備份 repo（`src/data` 本身）的 `.github/workflows/snapshot.yml` 每天 08:30（台北）執行，checkout 公開主 repo 後跑 `api/snapshot.py`：
 
 - 沿用 `main.py` 的 `_refresh_feed` 向門房拿四張表並存檔（今日快照已存在則跳過，可重複執行），鑰匙來自 repo secret `GATE_BACKUP_KEY`，再以 `patch_stock_snapshot` 用 Finnhub 補上持倉的 `-` 現價 → 格式與後端快照完全一致
-- Finnhub key 優先讀 repo secret `FINNHUB_KEY`，未設定時沿用 `src/index.html` 的 key
+- Finnhub key 優先讀 repo secret `FINNHUB_KEY`，未設定時沿用 `src/js/money.js` 的 key（`snapshot.py` 直接讀這個檔案，搬動 `FINNHUB_KEY` 時要一起改）
 - 鑰匙不對、連不到門房、拿到 Google 錯誤頁都會直接失敗，不寫入快照；排程失敗 GitHub 會寄信通知
 - 本機要拿到這些快照：執行 `./backup_data.sh`（先 pull 遠端快照，同日重複時以遠端為準，再推本機快照）
 - 本機手動補跑：`GATE_BACKUP_KEY=… DATA_DIR=src/data python api/snapshot.py`（需 Python 3.10+ 與 `api/requirements.txt`）
@@ -104,6 +119,7 @@ financial_dashboard/
 ├── OPTIMIZATION.md           → 優化待辦清單
 ├── backup_data.sh            → 同步 src/data 與備份 repo（拉下 Actions 每日快照 + 推本機快照）
 ├── .gitignore
+├── .claude/skills/           → 固定流程：check-dashboard、release-dashboard、health-report
 ├── docker-compose.yml
 ├── .github/
 │   └── workflows/
@@ -117,12 +133,14 @@ financial_dashboard/
 │   └── snapshot.py           → 每日快照 CLI（不需 FastAPI / Docker，供 Actions 排程呼叫）
 ├── notes/                    → 開發筆記與慣例（自 Claude memory 同步）；architecture.md 為白話架構說明
 └── src/
-    ├── index.html             → 前端主頁面
+    ├── index.html             → 版面
+    ├── js/、css/              → 程式與樣式（common / money，另有 js/main.js）
     └── data/                  → 每日快照（private repo financial_dashboard_csv_backup 的 clone；主 repo 已 .gitignore）
         ├── .github/workflows/snapshot.yml → 每日 08:30 排程抓快照並 commit
         ├── bank/              → bank_YYYY-MM-DD.csv
         ├── stock/             → stock_YYYY-MM-DD.csv
         ├── pension/           → pension_YYYY-MM-DD.csv
+        ├── tests/             → 交付前檢查工具（含真實資料，只能放這裡）
         └── history/           → history_YYYY-MM-DD.csv、history_setup.gs（`history` 分頁的 Apps Script 備份）
 ```
 
@@ -173,7 +191,7 @@ gid 只寫在 `apps_script/gate.gs` 的 `GATE_TABS`；前端與後端都用名�
 
 ---
 
-## 退休試算（前端 `src/index.html`）
+## 退休試算（前端 `src/js/money.js`）
 
 模型與公式見 [notes/retirement-projection-model.md](notes/retirement-projection-model.md)，重點：
 
@@ -256,4 +274,5 @@ Response header `X-Data-Source: cache | fresh` 標示資料來源。
 
 ## 待開發
 
+- [ ] 健康資產頁（開發中，分支 `health-page`）
 - [ ] 每月花費統計分頁

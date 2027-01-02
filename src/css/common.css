@@ -1,0 +1,106 @@
+/* 共用：色彩、頁首、標題、按鈕、收合清單、密碼頁。載入順序 common → money */
+:root {
+  color-scheme: dark;
+  --hero: #15181d;  --bg: #0c0e11;  --sunk: #07080a;  --raise: #262b33;
+  --line: rgba(255, 255, 255, 0.14);
+  --ink: #f4f6f8;  --ink-2: #bac2cc;  --ink-3: #929ba7;
+  --hill-back: #0f7556;  --hill-back-end: #113d33;  --hill-front: #4648ad;  --hill-front-end: #26275a;
+  --ridge: #5cf0ff;  --chart-top: #34d399;  --chart-paid: #818cf8;  --chart-real: #f59e0b;  --goal: #22c7e6;
+  --up: #5fe3a8;  --warn: #ffd166;  --down: #ff8f9c;
+  --c-principal: #6366f1;  --c-gain: #10b981;  --c-cash: #b57be0;  --c-labor: #cf7f2e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+body {
+  font: 16px/1.55 "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: clip;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ridge); outline-offset: 2px; border-radius: 6px; }
+.band { padding: clamp(28px, 4vw, 52px) max(20px, calc((100vw - 1140px) / 2)); }
+.band-top  { padding-top: 24px; }
+.green  { color: var(--up); }
+.yellow { color: var(--warn); }
+.red    { color: var(--down); }
+
+/* ── 頁首 ── */
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px; }
+header h1 { font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+header h1 a { display: inline-flex; color: var(--ink-3); }
+header h1 a:hover { color: var(--ink); }
+.header-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.status-line { font-size: 0.84rem; color: var(--ink-3); }
+.status-line.warn { color: var(--warn); }
+.status-line.err  { color: var(--down); }
+.refresh-btn, .currency-select {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  font-size: 0.875rem;
+  min-height: 38px;
+  padding: 0 1rem;
+  cursor: pointer;
+}
+.refresh-btn:hover, .currency-select:hover { background-color: rgba(255, 255, 255, 0.08); }
+.refresh-btn.loading { opacity: 0.5; pointer-events: none; }
+.refresh-btn .spin { display: inline-block; }
+.refresh-btn.loading .spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── 退休路徑 ── */
+.headline { font-size: clamp(1.9rem, 4.4vw, 3.1rem); font-weight: 600; line-height: 1.2; margin-top: clamp(28px, 4vw, 48px); text-wrap: balance; }
+.headline-sub { font-size: 1.06rem; color: var(--ink-2); margin-top: 0.6rem; }
+.headline span, .headline-sub span { display: inline-block; }
+.headline-sub.green { color: var(--up); }
+.headline-sub.yellow { color: var(--warn); }
+.headline-sub.red { color: var(--down); }
+.text-btn { background: none; border: 0; color: var(--ridge); font-weight: 600; cursor: pointer; padding: 6px 8px; margin: -6px 0; border-radius: 6px; }
+.text-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.plan-head { display: flex; justify-content: space-between; align-items: center; min-height: 28px; margin: 32px 0 12px; }
+.plan-head h3 { font-size: 1rem; font-weight: 600; }
+
+/* ── 資產清單（第一層）── */
+.accordion { margin-top: 20px; border-top: 1px solid var(--line); }
+.acc-item  { border-bottom: 1px solid var(--line); }
+.acc-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  width: 100%; padding: 20px 4px; background: none; border: 0; text-align: left; cursor: pointer;
+}
+.acc-header:hover { background: rgba(255, 255, 255, 0.04); }
+.acc-name-col { display: flex; flex-direction: column; gap: 4px; }
+.acc-name { font-weight: 600; font-size: 1.1rem; display: flex; align-items: center; gap: 0.6rem; }
+.acc-right  { display: flex; align-items: center; gap: 14px; }
+.acc-arrow, .bank-arrow, .stock-arrow { font-size: 0.65rem; color: var(--ink-3); transition: transform 0.2s; }
+.acc-item.open .acc-arrow, .bank-item.open .bank-arrow, .stock-item.open .stock-arrow { transform: rotate(180deg); }
+.acc-body { display: none; background: var(--sunk); border-radius: 14px; margin-bottom: 20px; overflow: hidden; }
+.acc-item.open .acc-body { display: block; }
+.view-tab { background: none; border: 0; border-radius: 99px; color: var(--ink-2); font-size: 0.9rem; min-height: 36px; padding: 0 1rem; cursor: pointer; }
+.view-tab:hover { background: rgba(255, 255, 255, 0.07); }
+.view-tab.active { background: var(--raise); color: var(--ink); font-weight: 600; }
+footer { color: var(--ink-3); font-size: 0.84rem; margin-top: 40px; }
+
+/* ── 密碼驗證 ── */
+#authOverlay { position: fixed; inset: 0; background: var(--hero); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+#authBox { width: 320px; }
+#authBox h2 { font-size: 1.6rem; font-weight: 600; }
+#authBox p  { color: var(--ink-2); margin: 0.25rem 0 1.25rem; }
+#authInput  { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 1rem; letter-spacing: 0.2em; margin-bottom: 0.75rem; }
+#authSubmit { width: 100%; background: var(--ridge); color: var(--bg); font-weight: 600; border: 0; border-radius: 10px; padding: 0.75rem; cursor: pointer; }
+#authSubmit:disabled { opacity: 0.6; cursor: default; }
+#authRemember { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--ink-2); margin-bottom: 1rem; cursor: pointer; }
+#authRemember input { width: 18px; height: 18px; accent-color: var(--ridge); }
+#authError  { font-size: 0.875rem; color: var(--down); margin-top: 0.75rem; min-height: 1.4em; }
+@media (max-width: 600px) {
+  .acc-header { align-items: flex-start; }
+  .acc-right { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

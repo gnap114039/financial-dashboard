@@ -18,6 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 每次部署換一個版本號，瀏覽器才不會混用新舊檔案；一個都沒換到就停止部署
+      - name: Stamp file versions
+        run: |
+          sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" src/index.html
+          test "$(grep -c "?v=${GITHUB_SHA::8}" src/index.html)" -eq 5
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
