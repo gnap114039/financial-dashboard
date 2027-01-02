@@ -64,7 +64,7 @@ FastAPI（Docker）
 
 ### 門房與密碼（`apps_script/gate.gs`）
 
-試算表不公開。網頁把密碼 POST 給 Apps Script 網頁應用程式，密碼對才回傳 `{ ok, sheets: { stock, bank, pension, history } }`（各為 CSV 文字，讀不到的分頁是 `null`）；錯了只回「密碼錯誤」。
+試算表不公開。網頁把密碼 POST 給 Apps Script 網頁應用程式，密碼對才回傳 `{ ok, sheets: { stock, bank, pension, history, health } }`（各為 CSV 文字，讀不到的分頁是 `null`）；錯了只回「密碼錯誤」。
 
 - **兩把鑰匙**，都在 Apps Script 的 Project Settings → Script Properties，太短或沒設定一律拒絕：
   - `GATE_PASSWORD`：使用者登入用，至少 12 個字，**只存在 Google，不可交給 GitHub 或其他地方**。
@@ -136,7 +136,6 @@ financial_dashboard/
 └── src/
     ├── index.html             → 版面
     ├── js/、css/              → 程式與樣式（common / money / health，另有 js/main.js）
-    ├── health_demo.csv        → 健康頁的假數據（上線前刪除）
     └── data/                  → 每日快照（private repo financial_dashboard_csv_backup 的 clone；主 repo 已 .gitignore）
         ├── .github/workflows/snapshot.yml → 每日 08:30 排程抓快照並 commit
         ├── bank/              → bank_YYYY-MM-DD.csv
@@ -174,8 +173,9 @@ VS Code Live Preview 開啟 `src/index.html`，或直接用瀏覽器開啟。
 | 銀行現金 | `gid=983098033` |
 | 勞工退休金 | `gid=889457991` |
 | 資產歷史紀錄 | `gid=574569272`（Apps Script 寫入） |
+| 健康資料 | `gid=333711425`（只給登入密碼，不給備份鑰匙） |
 
-gid 只寫在 `apps_script/gate.gs` 的 `GATE_TABS`；前端與後端都用名稱（`stock` / `bank` / `pension` / `history`）向門房拿資料。
+gid 只寫在 `apps_script/gate.gs` 的 `GATE_TABS`；前端與後端都用名稱（`stock` / `bank` / `pension` / `history` / `health`）向門房拿資料。
 
 後端設定可由環境變數覆寫：`GATE_BACKUP_KEY`（必填）、`GATE_URL`、`DATA_DIR`（預設 `/app/data`）、`TZ_NAME`（預設 `Asia/Taipei`）、`FETCH_TIMEOUT`。
 
@@ -211,12 +211,14 @@ gid 只寫在 `apps_script/gate.gs` 的 `GATE_TABS`；前端與後端都用名�
 
 ---
 
-## 健康資產（前端 `src/js/health.js`；開發中，分支 `health-page`，尚未上線）
+## 健康資產（前端 `src/js/health.js`）
 
 - 同一個入口、同一組密碼，`showPage()` 切換「金錢資產／健康資產」，只換畫面不重抓；網址加 `#health` 會直接停在健康頁。
-- 資料是門房回傳的 `sheets.health`（CSV；`health` 分頁與 `gate.gs` 尚未加）。本機且沒有這個分頁時讀假數據 `src/health_demo.csv`，畫面會標示；**上線前刪掉假數據與讀取它的那一行**。
+- 資料是門房回傳的 `sheets.health`（CSV，`health` 分頁 `gid=333711425`）。門房沒給或第一列欄位不對時顯示原因。本機也讀真實分頁；假資料只在測試工具裡（`src/data/tests/pages/health_demo.csv`）。
+- 2019～2025 年的報告已匯入，和紙本的核對由使用者進行。每年新增的做法見 `health-report` skill。
 - 健康分頁**不可**加進 `GATE_BACKUP_TABS`，也不可存到 GitHub；報告照片放在專案外的 `~/Documents/health_reports`，讀取與整理照 `health-report` skill。
-- `parseHealth` → `summarizeHealth`（每個項目以自己最近一次為準，判斷狀態）→ `renderHealth`。規則見 SPEC 4.7，門檻是 `NEAR_YEARS`。
+- `parseHealth` → `summarizeHealth`（每個項目以自己最近一次為準，判斷狀態）→ `renderHealth`。規則見 SPEC 4.7，門檻是 `NEAR_YEARS`（接近）與 `ROUND_MS`（這次沒驗）。
+- 搜尋（`findHealth`）比對名稱、分類與 `HEALTH_WORDS` 的其他說法。報告出現新項目時，在 `HEALTH_WORDS` 加一行「報告上的名稱=其他說法」；沒加也能用名稱找到。
 - 健康資料讀取失敗不影響金錢那頁，反過來也是。
 
 ---
@@ -283,8 +285,8 @@ Response header `X-Data-Source: cache | fresh` 標示資料來源。
 - [x] 本機資料來源 flag（`USE_SNAPSHOT_BACKEND`，預設網頁模式，不需 Docker）
 - [x] 匯率、試算表、股價同時下載（載入約 3.4 秒 → 1.5 秒）
 - [x] GitHub Actions 每日快照（private 備份 repo 排程 + `api/snapshot.py`，含 Finnhub 現價、非 CSV 擋下）
+- [x] 健康資產頁：不在正常範圍與接近上下限的項目、歷年趨勢圖、關鍵字搜尋（含常見的其他說法）
 
 ## 待開發
 
-- [ ] 健康資產頁接上真實資料（版面已用假數據做好）
 - [ ] 每月花費統計分頁

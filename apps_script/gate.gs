@@ -6,7 +6,7 @@
  *   GATE_BACKUP_KEY  每日自動備份用的隨機長字串，至少 32 個字，另外存在 GitHub Secrets
  * 這個檔案改過之後，要到 Deploy → Manage deployments → 編輯 → New version 才會生效，網址不變。
  */
-const GATE_TABS = { stock: 756201628, bank: 983098033, pension: 889457991, history: 574569272 };
+const GATE_TABS = { stock: 756201628, bank: 983098033, pension: 889457991, history: 574569272, health: 333711425 };
 const GATE_BACKUP_TABS = ['stock', 'bank', 'pension', 'history'];   // 備份鑰匙只拿得到這些；之後新增的分頁不會自動包含
 const GATE_MIN_LENGTH = { GATE_PASSWORD: 12, GATE_BACKUP_KEY: 32 };
 

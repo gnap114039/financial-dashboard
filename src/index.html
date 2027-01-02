@@ -136,16 +136,29 @@
   </div>
 
   <div class="health-only">
-    <p class="demo-note" id="healthDemo" hidden>示範用的假數據，不是你的檢查結果</p>
     <h2 class="headline" id="healthHeadline">讀取資料中…</h2>
     <p class="headline-sub" id="healthSub">&nbsp;</p>
+    <div class="health-search" id="healthSearch" hidden>
+      <input type="search" id="healthQuery" placeholder="搜尋項目，例如：膽固醇、血糖、甲狀腺" aria-label="搜尋檢查項目" autocomplete="off" enterkeyhint="search"
+        oninput="if (!event.isComposing) searchHealth()" oncompositionend="searchHealth()">
+    </div>
+    <div id="healthFound" hidden>
+      <div class="plan-head"><h3 id="healthFoundTitle" aria-live="polite"></h3></div>
+      <div class="health-cards" id="healthFoundCards"></div>
+    </div>
+    <div id="healthMain">
     <div id="healthWatch" hidden>
       <div class="plan-head"><h3>需要注意</h3></div>
       <div class="health-cards" id="healthWatchCards"></div>
     </div>
+    <div id="healthOld" hidden>
+      <div class="plan-head"><h3>上次不在正常範圍，這次沒驗</h3></div>
+      <div class="health-cards" id="healthOldCards"></div>
+    </div>
     <div id="healthAll" hidden>
       <div class="plan-head"><h3>全部項目</h3></div>
       <div class="accordion" id="healthGroups"></div>
+    </div>
     </div>
     <div class="health-foot" id="healthFoot"></div>
     <footer>僅供個人使用 <button type="button" class="text-btn" onclick="signOut()">登出</button></footer>

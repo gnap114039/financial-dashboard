@@ -17,12 +17,12 @@
 
 | 角色 | 在哪裡 | 做什麼 | 什麼時候 |
 |---|---|---|---|
-| 試算表 ShareHolder | Google Sheets | 存放所有資料：`STOCK_CASH`、`BANK_CASH`、`PENSION`、`history` | 前三張由你手動更新 |
+| 試算表 ShareHolder | Google Sheets | 存放所有資料：`STOCK_CASH`、`BANK_CASH`、`PENSION`、`history`、`health` | 前三張由你手動更新，`health` 每年健檢後更新 |
 | 門房 `gate` | Apps Script | 比對密碼，對了才交出資料 | 有人打開網頁或備份時 |
 | 股價更新 `updatePrices` | Apps Script | 寫入 6187.TWO、IB01.L 的現價 | 每 15 分鐘 |
 | 總資產紀錄 `historyDaily` | Apps Script | 把當月總資產寫進 `history` | 每天早上 8～9 點 |
 | 網頁 | GitHub Pages（公開 repo） | 拿到資料後計算、畫圖；另外抓匯率與美股股價 | 你打開時 |
-| 每日備份 | GitHub Actions（私人 repo） | 用備份鑰匙向門房拿資料，存成檔案 | 每天早上 8:30 左右 |
+| 每日備份 | GitHub Actions（私人 repo） | 用備份鑰匙向門房拿資料，存成檔案（不含健康資料） | 每天早上 8:30 左右 |
 
 三個 Apps Script 都在同一個專案裡，從試算表的 Extensions（擴充功能）→ Apps Script 打開。
 
@@ -50,6 +50,7 @@
 | 想做的事 | 去哪裡 |
 |---|---|
 | 更新持股、存款、勞退 | 試算表，改完在網頁按「重新整理」 |
+| 加新的健檢報告 | 把 PDF 放進 `~/Documents/health_reports`，請 Claude 整理 |
 | 換密碼 | Script Properties 的 `GATE_PASSWORD` |
 | 在某台裝置登出 | 網頁最下面的「登出」 |
 | 修改門房程式 | 改 [gate.gs](../apps_script/gate.gs)，貼回 Apps Script，再到 Deploy → Manage deployments → 鉛筆 → New version |
@@ -64,7 +65,7 @@
 |---|---|
 | `src/index.html` | 版面 |
 | `money` 開頭的檔案 | 金錢資產的計算與樣式 |
-| `health` 開頭的檔案 | 健康資產的計算與樣式（開發中） |
+| `health` 開頭的檔案 | 健康資產的計算與樣式 |
 | `common` 開頭的檔案 | 兩頁都會用到的：登入、拿資料、按鈕樣式 |
 
 固定的流程寫成 skill（給 AI 照著做的步驟），每個新的 session 都會照同樣的標準：

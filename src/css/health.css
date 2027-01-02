@@ -1,11 +1,15 @@
 /* 健康資產 */
 
 /* ── 健康資產 ── */
-.demo-note { display: inline-block; margin-top: 24px; padding: 4px 14px; border: 1px dashed var(--warn); border-radius: 99px; color: var(--warn); font-size: 0.875rem; }
-.demo-note[hidden] { display: none; }
+.health-search { margin-top: 24px; }
+.health-search input { width: 100%; max-width: 480px; padding: 11px 18px; border: 1px solid var(--line); border-radius: 99px; background: var(--hero); }
+.health-search input::placeholder { color: var(--ink-3); }
+.health-search input:focus-visible { border-radius: 99px; }
+.health-cat { font-size: 0.84rem; color: var(--ink-3); }
 .health-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .health-card { background: var(--hero); border-radius: 16px; padding: 18px 20px 14px; display: flex; flex-direction: column; }
 .health-card h4 { font-size: 1rem; font-weight: 600; }
+.health-card.text { align-self: start; }
 .health-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .health-val { color: var(--ink-2); font-size: 0.9rem; margin-top: 2px; }
 .health-val b { color: var(--ink); font-size: 1.6rem; font-weight: 600; line-height: 1.25; }
@@ -24,6 +28,7 @@
 .health-note > :last-child, .health-note.reading > :first-child { visibility: hidden; }
 .health-note.reading > :last-child { visibility: visible; }
 .health-past { margin-top: 10px; font-size: 0.875rem; color: var(--ink-2); }
+#healthGroups .acc-name { min-width: 6em; }
 .acc-body .health-cards { padding: 16px; }
 .health-foot { font-size: 0.84rem; color: var(--ink-3); margin-top: 16px; }
 .health-foot p + p { margin-top: 4px; }
